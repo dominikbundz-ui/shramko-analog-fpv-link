@@ -136,6 +136,16 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
 
 Po włączeniu gogle na 1600 nie mają adb. `status` uruchamia Shramko Goggles Link (1.6.6–1.7.0, sprawdzany po SHA-256),
 który włącza tryb serwisowy (adb) **do wyłączenia gogli**. Sam `status` tylko czyta. Oczekiwany wynik: `not_installed`.
+
+> **Gogle z Visorem: bez trybu serwisowego.** Tryb serwisowy to komenda DUML 0x64 wysłana przez Goggles Link
+> (`--cli --scan-report`). Na dysku gogli nic nie zapisuje i znika po wyłączeniu, ale: Goggles Link nie ma żadnej
+> ochrony przed Visorem (rozpoznaje tylko tinkerglass); `--scan-report` czyta do ok. 32 MB z `/dev/mem`, co na 1600
+> nie było sprawdzane (najgorzej: restart gogli); na komputerze może podpiąć sterownik WinUSB i zamknąć DJI Assistant 2,
+> z którego korzysta instalator i deinstalator Visora; Visor wymaga „czystych” gogli, jeśli kiedykolwiek było na nich
+> włączone ADB. Wystarczy, że instalator `ShramkoGogglesLink-Setup*.exe` leży w Pobranych, a każdy `status` uruchomi go
+> sam. Dlatego `tools/pilots/part0_1600.sh` woła `status -NoServiceMode`: bez adb przechodzi w tryb tylko-USB (lista
+> urządzeń DJI w Windows przy każdym kroku, nic nie jest wysyłane do gogli). Tryb serwisowy tylko świadomie:
+> `FP_SERVICE_MODE=1`, i najlepiej dopiero po usunięciu Visora.
 Jeżeli widzisz jakikolwiek inny stan (np. `leftovers`, `temporary_until_power_off`, `on_at_power_on`, `turned_off`):
 **stop**, wyślij nam wynik.
 

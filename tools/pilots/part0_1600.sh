@@ -5,9 +5,14 @@
 #   bash tools/pilots/part0_1600.sh <folder of the unzipped release, the one with analog_menu.ps1>
 #
 # READ-ONLY on the goggles. It runs only:
-#   - the release's own `analog_menu.ps1 status -Json` (read-only; it turns on the goggles' service mode (adb)
-#     until power-off, nothing on their disk), and
-#   - tools/pilots/footprint_1600.sh snap / compare / gate (reads only; compare and gate never call adb).
+#   - the release's own `analog_menu.ps1 status -Json -NoServiceMode` (reads over adb if adb already sees the
+#     goggles; it never starts Shramko Goggles Link and sends nothing when adb sees nothing),
+#   - a Windows device list of the DJI USB device (VID 2CA3): names, driver, hardware IDs; no serials, no writes, and
+#   - tools/pilots/footprint_1600.sh snap / compare / gate, only when adb sees the goggles (reads only).
+# Goggles Link service mode (DUML 0x64) is NOT used by default: on goggles with Visor installed its effect on Visor is
+# unknown (Goggles Link has no Visor guard). FP_SERVICE_MODE=1 lets `status` start an accepted Goggles Link
+# installer from Downloads: only after the pilot read and accepted that in docs/pilots/TEST-1600-AB.md 0.3.
+# Without adb the script runs in USB-only mode: Windows device lists at each step, nothing sent to the goggles.
 # It never runs try, install, end, remove or any other verb. It writes only on this PC: FP_OUT and one .tar.
 # The pilot does the goggles' part (Visor plugin on/off, restart) when the script asks and presses Enter.
 # Exit codes: 0 = done (results packed), 1 = stopped (see the message), 3 = refused / usage.
@@ -48,16 +53,39 @@ stop() { say ""; say "STOP: $*"; say "Nic więcej nie uruchamiaj. Wyłącz gogle
 enter() { echo; read -r -p ">>> $* Potem naciśnij Enter. " _; echo "[pilot] $*" >> "$LOG"; }
 ask() { local a; read -r -p ">>> $1 " a; echo "$1 $a" >> "$NOTES"; echo "[pilot] $1 $a" >> "$LOG"; }
 
-status() {   # $1: label. Read-only. Requires state not_installed.
+MODE=adb    # adb: status + snaps; usb: no adb (service mode off), Windows device lists only
+status() {   # $1: label. Read-only. Requires state not_installed; without adb (and service mode off) -> MODE=usb.
   local out="$FP_OUT/status-$1.txt"
   say ""; say "== analog_menu.ps1 status ($1)"
-  (cd "$REL" && "$PS" -NoProfile -ExecutionPolicy Bypass -File analog_menu.ps1 status -Json) > "$out" 2>&1
+  if [ "${FP_SERVICE_MODE:-0}" = 1 ]; then
+    (cd "$REL" && "$PS" -NoProfile -ExecutionPolicy Bypass -File analog_menu.ps1 status -Json) > "$out" 2>&1
+  else
+    (cd "$REL" && "$PS" -NoProfile -ExecutionPolicy Bypass -File analog_menu.ps1 status -Json -NoServiceMode) > "$out" 2>&1
+  fi
   local rc=$?
   tee -a "$LOG" < "$out"
-  grep -Eq '"state": *"not_installed"' "$out" || stop "status nie pokazuje not_installed (kod $rc). Wyślij $out."
-  say "status: not_installed (OK)"
+  if grep -Eq '"state": *"not_installed"' "$out"; then
+    [ "$MODE" = usb ] && stop "adb pojawił się dopiero teraz ($1). Wyślij $FP_OUT."
+    say "status: not_installed (OK)"; return 0
+  fi
+  if [ "${FP_SERVICE_MODE:-0}" != 1 ] && grep -Eq '"code": *"needs_service_mode"' "$out" && [ "$rc" = 3 ]; then
+    MODE=usb
+    say "status: adb nie widzi gogli, a tryb serwisowy jest wyłączony (tak ma być przy Visorze)."
+    say "Dalej tylko odczyt USB po stronie Windows: do gogli nic nie jest wysyłane."
+    return 0
+  fi
+  stop "status nie pokazuje not_installed (kod $rc). Wyślij $out."
 }
-snap() { say ""; say "== odczyt $1"; bash "$FP" snap "$1" 2>&1 | tee -a "$LOG"; [ "${PIPESTATUS[0]}" = 0 ] || stop "odczyt $1 się nie udał."; }
+snap() { [ "$MODE" = adb ] || return 0; say ""; say "== odczyt $1"; bash "$FP" snap "$1" 2>&1 | tee -a "$LOG"; [ "${PIPESTATUS[0]}" = 0 ] || stop "odczyt $1 się nie udał."; }
+USBPS="$FP_OUT/usb_list.ps1"
+usbsnap() {  # $1: label. Windows-only read: DJI (VID 2CA3) devices, driver, hardware IDs. No instance IDs (serials).
+  local out="$FP_OUT/usb-$1.txt" w
+  say ""; say "== USB w Windows ($1), tylko odczyt"
+  w=$USBPS; command -v cygpath >/dev/null 2>&1 && w=$(cygpath -w "$USBPS")
+  "$PS" -NoProfile -ExecutionPolicy Bypass -File "$w" > "$out" 2>&1
+  tee -a "$LOG" < "$out"
+  grep -q 'VID_2CA3' "$out" || say "(Windows nie widzi teraz urządzenia DJI: kabel do komputera, potem włącz gogle, odczekaj minutę)"
+}
 info() { say ""; say "== $*"; bash "$FP" "$@" 2>&1 | tee -a "$LOG"; return 0; }   # compare / gate: result only recorded
 
 say "part0_1600.sh $(date '+%Y-%m-%d %H:%M:%S')   release: $REL   wyniki: $FP_OUT"
@@ -68,9 +96,25 @@ say "sumy wydania: OK"
 if tasklist 2>/dev/null | grep -qi 'DJI Assistant'; then stop "DJI Assistant 2 działa. Zamknij go i uruchom skrypt jeszcze raz."; fi
 bash "$FP" --dry-run snap probny > "$FP_OUT/dry-run.txt" 2>&1
 say "podgląd odczytu (nic nie wysłane do gogli): $FP_OUT/dry-run.txt"
+cat > "$USBPS" <<'PS1'
+# Read-only: list present DJI USB devices (VID 2CA3). Prints no instance ID (it holds the serial number).
+$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match 'VID_2CA3' })
+'DJI USB devices: ' + $d.Count
+foreach ($x in ($d | Sort-Object FriendlyName, Class)) {
+  '{0} | class {1} | {2} | driver {3}' -f $x.FriendlyName, $x.Class, $x.Status, $x.Service
+  $h = (Get-PnpDeviceProperty -InstanceId $x.InstanceId -KeyName DEVPKEY_Device_HardwareIds -ErrorAction SilentlyContinue).Data
+  foreach ($i in $h) { '    ' + $i }
+}
+PS1
+if [ "${FP_SERVICE_MODE:-0}" = 1 ]; then
+  say "UWAGA: FP_SERVICE_MODE=1: status może uruchomić Shramko Goggles Link (tryb serwisowy do wyłączenia gogli)."
+else
+  say "Tryb serwisowy (Goggles Link): WYŁĄCZONY. Skrypt nic nie wysyła do gogli, gdy adb ich nie widzi."
+fi
 
 say ""; say "KROK 1: wtyczka Visora WŁĄCZONA (tak jak zwykle)."
 enter "Gogle włączone, tryb cyfrowy (O4), odczekaj minutę po starcie, gogle podłączone USB. Nie włączaj trybu analogowego."
+usbsnap 01-plugin-on
 status 1
 snap 01-plugin-on
 
@@ -78,24 +122,34 @@ say ""; say "KROK 2: wtyczka Visora WYŁĄCZONA."
 ask "Którym ruchem joysticka otwiera się menu Visora (lewo/prawo/inny)?"
 enter "Wyłącz w menu Visora wtyczkę Analog VRX (nic innego nie zmieniaj). Zostań w trybie cyfrowym."
 ask "Jak nazywają się pozycje w menu, które wybrałeś?"
+usbsnap 02-plugin-off
 snap 02-plugin-off
 
 say ""; say "KROK 3: po restarcie, wtyczka nadal wyłączona."
 enter "Wyłącz gogle, włącz je, tryb cyfrowy, odczekaj minutę. Podłącz USB."
 ask "Czy w Status > Switch jest pozycja Analog (t/n)? (Nie wybieraj jej.)"
+usbsnap 03-po-restarcie
 status 2
 snap 03-po-restarcie
 snap 00-start
 snap 00-start-2
 
-say ""; say "== wyniki porównań (STOP przy plugin-on/off/restart jest tu normalny: to są różnice, których szukamy)"
-info compare 00-start 00-start-2 none
-info gate 00-start
-info compare 01-plugin-on 02-plugin-off none
-info compare 02-plugin-off 03-po-restarcie none
+say ""; say "== USB: różnice między stanami (puste = bez zmian)"
+diff "$FP_OUT/usb-01-plugin-on.txt" "$FP_OUT/usb-02-plugin-off.txt" 2>&1 | tee -a "$LOG" "$FP_OUT/usb-diff-on-off.txt" >/dev/null
+diff "$FP_OUT/usb-02-plugin-off.txt" "$FP_OUT/usb-03-po-restarcie.txt" 2>&1 | tee -a "$LOG" "$FP_OUT/usb-diff-off-restart.txt" >/dev/null
+cat "$FP_OUT/usb-diff-on-off.txt" "$FP_OUT/usb-diff-off-restart.txt"
+if [ "$MODE" = adb ]; then
+  say ""; say "== wyniki porównań (STOP przy plugin-on/off/restart jest tu normalny: to są różnice, których szukamy)"
+  info compare 00-start 00-start-2 none
+  info gate 00-start
+  info compare 01-plugin-on 02-plugin-off none
+  info compare 02-plugin-off 03-po-restarcie none
+else
+  say ""; say "Tryb tylko-USB: bez adb nie ma odczytów z gogli (snap/compare/gate pominięte)."
+fi
 
 PACK="$(dirname "$FP_OUT")/wyniki-part0-$(date +%Y%m%d-%H%M).tar"
 tar -cf "$PACK" -C "$(dirname "$FP_OUT")" "$(basename "$FP_OUT")" || stop "nie udało się spakować wyników."
-say ""; say "GOTOWE. Wyłącz gogle (adb zniknie). Jeżeli chcesz dalej latać na Visorze, włącz z powrotem wtyczkę w jego menu."
+say ""; say "GOTOWE. Wyłącz gogle$([ "$MODE" = adb ] && echo " (adb zniknie)"). Jeżeli chcesz dalej latać na Visorze, włącz z powrotem wtyczkę w jego menu."
 say "Wyślij plik: $PACK"
 exit 0
