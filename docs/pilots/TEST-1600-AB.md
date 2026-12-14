@@ -127,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
 
 Po włączeniu gogle na 1600 nie mają adb. `status` uruchamia Shramko Goggles Link (1.6.6–1.7.0, sprawdzany po SHA-256),
 który włącza tryb serwisowy (adb) **do wyłączenia gogli**. Sam `status` tylko czyta. Oczekiwany wynik: `not_installed`.
-Jeżeli widzisz jakikolwiek inny stan (np. `leftovers`, `temporary_until_power_off`, `installed`, `paused`):
+Jeżeli widzisz jakikolwiek inny stan (np. `leftovers`, `temporary_until_power_off`, `on_at_power_on`, `turned_off`):
 **stop**, wyślij nam wynik.
 
 ### 0.4 Pierwszy odczyt i bramka [RADIO: nie] [ZAPIS: nie]
