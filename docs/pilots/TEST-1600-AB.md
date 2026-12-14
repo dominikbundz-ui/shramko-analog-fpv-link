@@ -610,6 +610,16 @@ bibliotek Androida (bionic).
   <https://visor.technology/>.
 - Nieznane publicznie: ścieżki plików Visora, czy wyłączony plugin zostaje wyłączony po restarcie, czy powrót do O4
   zatrzymuje procesy Visora. Dlatego odczyty w części 0.
+- **Nasz pomiar (pilot, 14.12.2026, Goggles 3 na 01.00.1600 z Visorem, `part0_1600.sh` w trybie tylko-USB, nic nie
+  wysłane do gogli):**
+  - menu Visora otwiera się joystickiem **w lewo** (zgodnie z blog.unmanned.tech);
+  - wyłączony plugin Analog VRX **zostaje wyłączony po restarcie**: w Status > Switch nie ma pozycji Analog;
+  - obraz USB w Windows jest **identyczny** przy wtyczce włączonej, wyłączonej i po restarcie: `2CA3:0020`,
+    `REV_0504`, MI_00 RNDIS, MI_02 pamięć masowa, MI_03…MI_07 interfejsy DJI (tu ze sterownikiem `libusb0` z DJI
+    Assistant 2), **bez interfejsu ADB**. To układ, który Goggles Link (`orchestrator/winpnp.py`, `mode()`) opisuje
+    jako fabryczny. Visor nie zostawia więc włączonego adb i nie da się go rozpoznać po USB (tinkerglass ma
+    `REV_0540`). Plotki o „blokowaniu ADB” ten pomiar nie potwierdza ani nie obala: adb po prostu nie jest włączone.
+  - Wniosek: z Visorem i bez trybu serwisowego części A i B (wymagają adb) nie da się zrobić.
 - Po deinstalacji tinkerglass może zostać `/vendor/tinkerglass` (tinkerglass #153):
   <https://github.com/tinkerglass-org/tinkerglass/issues/153>. Ma to znaczenie, jeżeli Visor przy ponownej instalacji
   sprawdza, czy gogle są „czyste”.
