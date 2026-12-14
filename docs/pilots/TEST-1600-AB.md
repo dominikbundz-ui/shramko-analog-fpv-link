@@ -8,7 +8,8 @@
 > `353f5c73f99653db5be635d791ed8f4f549773292365f5a72927bea47f419ecc` (sprawdziliśmy u siebie). Inna suma: nie rozpakowuj.
 
 Zestaw dla pilota. Krok po kroku, po polsku. Gogle: DJI Goggles 3 (`e3t_zv902`), firmware **01.00.1600**, na których
-jest **zainstalowany Visor** (zamknięty, płatny mod analogowy). Komputer: Windows, PowerShell (jak w release v0.5.3)
+jest **zainstalowany Visor** (zamknięty, płatny mod analogowy). Z Visorem robisz tylko część 0 i część A; część B
+(tinkerglass „try”) tylko na goglach **bez** zainstalowanego Visora (zasada 3a). Komputer: Windows, PowerShell (jak w release v0.5.3)
 oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ## Najpierw zasady (nie do negocjacji)
@@ -69,7 +70,9 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ### 0.1 Komputer [PC] [RADIO: nie] [ZAPIS: nie]
 
-1. Pobierz release **v0.5.3-alpha** i rozpakuj. W katalogu `v0.5.3` są `analog_menu.ps1`, `analog_menu.sh`,
+1. Pobierz release **v0.5.3-alpha** (`analog-v0.5.3-alpha.zip`, 1 739 079 bajtów). Zanim rozpakujesz, sprawdź w
+   PowerShell `Get-FileHash .\analog-v0.5.3-alpha.zip -Algorithm SHA256`: ma wyjść
+   `353F5C73F99653DB5BE635D791ED8F4F549773292365F5A72927BEA47F419ECC`. Inny wynik: nie rozpakowuj, napisz nam. Potem rozpakuj. W katalogu `v0.5.3` są `analog_menu.ps1`, `analog_menu.sh`,
    `README.md`. Przeczytaj `README.md`.
 2. Zamknij **DJI Assistant 2** (skrypt i tak odmówi, gdy działa).
 3. Zainstaluj **Git for Windows** (daje Git Bash) i sklonuj repozytorium projektu, w którym jest ten plik:
@@ -499,7 +502,7 @@ oznacza, że coś, czego nie zrobił ten zestaw, zmieniło gogle.
 | Co widzisz | Co robisz |
 |---|---|
 | `try` odmawia („refused”, „not_ours”, „Permanent”) | Nic nie zostało zmienione albo tylko SELinux (do wyłączenia). Wyłącz gogle, wyślij `runs/`. |
-| `try` mówi, że nie wystartował „healthy” i go zakończył | Gogle pracują na oryginale. `snap`, `compare 10-przed-try <nowy> end`, wyłącz gogle, B.11. |
+| `try` mówi, że nie wystartował „healthy” i go zakończył | Gogle pracują na oryginale. `snap`, `compare 10-przed-try <nowy> end`. Dwie linie STOP `SE|Enforcing` → `SE|Permissive` są tu oczekiwane (samo cofnięcie „try” przełącza SELinux na permissive do wyłączenia gogli); każda inna linia STOP: zatrzymaj się i wyślij wynik. Potem wyłącz gogle, B.11. |
 | Czarny ekran, zamrożony obraz, menu DJI wraca samo | Mechanizm awaryjny tinkerglass przywraca menu DJI. Skopiuj logi (B.9), potem `end`, B.11. |
 | adb zniknął w trakcie (kabel, Goggles Link) | Obraz ANALOG się kończy. Wyłącz gogle. `/data/tinkerglass` zostaje do `end`: zacznij od 0.3, `status` pokaże `leftovers`, wtedy `end` i B.11. |
 | Gogle po włączeniu nie wracają do menu DJI | Wyłącz i włącz jeszcze raz. „try” nic nie zapisuje w startach gogli, więc po wyłączeniu nic z niego nie startuje. Nie uruchamiaj DJI Assistant 2 ani aktualizacji firmware. Napisz do nas od razu. |
