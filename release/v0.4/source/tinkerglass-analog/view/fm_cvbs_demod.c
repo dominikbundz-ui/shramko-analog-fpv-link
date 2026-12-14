@@ -75,9 +75,14 @@
 #define BURST_VOTE_MAX  8
 
 /* atan(a) ~ a * (K0 + K1 a^2) on [0, 1]: max error 5e-3 rad (0.25% of a 2 rad video
- * swing); with CVBS_ATAN_TERMS=3, 6e-4 rad. */
+ * swing); with CVBS_ATAN_TERMS=3, 6e-4 rad. a = min / max takes the 8-bit FRECPE estimate;
+ * -DCVBS_ATAN_NEWTON=1 adds one FRECPS Newton step to it (only worth it with TERMS=3:
+ * rms 3.5e-3 -> 4.4e-4 rad). The I/Q entry points only: fm_cvbs_process_phase8() has no atan. */
 #ifndef CVBS_ATAN_TERMS
 #define CVBS_ATAN_TERMS 2
+#endif
+#ifndef CVBS_ATAN_NEWTON
+#define CVBS_ATAN_NEWTON 0
 #endif
 #if CVBS_ATAN_TERMS == 3
 #define ATAN_K0  0.995280233f
@@ -194,7 +199,11 @@ static void disc_block(const int16_t *p, int stride, int n, int dc_i, int dc_q, 
         CH4(A2)
 #define A3(n) const float32x4_t mx##n = vmaxq_f32(ax##n, ay##n), mn##n = vminq_f32(ax##n, ay##n);
         CH4(A3)
+#if CVBS_ATAN_NEWTON
+#define A4(n) const float32x4_t rc##n = vmulq_f32(vrecpeq_f32(mx##n), vrecpsq_f32(mx##n, vrecpeq_f32(mx##n)));
+#else
 #define A4(n) const float32x4_t rc##n = vrecpeq_f32(mx##n);
+#endif
         CH4(A4)
 #define A5(n) const float32x4_t a##n = vmulq_f32(mn##n, rc##n);
         CH4(A5)
@@ -249,13 +258,21 @@ static inline float recpe_f32(float x)
     return v.f;
 }
 
+#if CVBS_ATAN_NEWTON
+/* FRECPS (2 - a b, fused) and one Newton step on the estimate; a b of two floats is exact in double */
+static inline float recps_f32(float a, float b) { return (float)(2.0 - (double)a * (double)b); }
+static inline float recip_f32(float x) { const float e = recpe_f32(x); return e * recps_f32(x, e); }
+#else
+#define recip_f32 recpe_f32
+#endif
+
 static inline int32_t atan2_q13(int32_t cross, int32_t dot)
 {
     const float y = (float)cross, x = (float)dot;
     const float ax = x < 0.0f ? -x : x, ay = y < 0.0f ? -y : y;
     const float mx = ax > ay ? ax : ay, mn = ax > ay ? ay : ax;
     if (mx == 0.0f) return 0;
-    const float a = mn * recpe_f32(mx);
+    const float a = mn * recip_f32(mx);
     const float s = a * a;
 #if CVBS_ATAN_TERMS == 3
     float r = a * (ATAN_K0 + s * (ATAN_K1 + s * ATAN_K2));
@@ -984,7 +1001,7 @@ void fm_cvbs_init(fm_cvbs_demod_t *d, uint32_t sample_rate_hz, int enable_color)
     if (sample_rate_hz == 0) sample_rate_hz = 15360000u;
     d->sample_rate_hz = sample_rate_hz;
     d->enable_color   = enable_color;
-    d->despike        = CVBS_CLICK_SPIKES;
+    d->despike        = CVBS_CLICK_DEFAULT;
     d->force_std      = CVBS_STD_AUTO;
     d->detected_std   = CVBS_STD_NTSC;
     d->out_h          = 240;
@@ -1214,6 +1231,10 @@ static void decode_scanline(fm_cvbs_demod_t *d, const int16_t *line, int avail, 
          * lines whose sync was found (its lines in noise would teach it noise) */
         if (d->hsync_locked && (!d->flywheel || d->missed_hsync == 0)) {
             const float mid = 0.5f * (sync_avg + blank_avg);
+#ifdef CVBS_SYNC_THR_SWITCH
+            if (d->sync_thr_fast) d->sync_thr_locked = mid;     /* IIR gain 1.0 */
+            else
+#endif
             d->sync_thr_locked = d->sy_thr_valid ? (0.75f * d->sync_thr_locked + 0.25f * mid) : mid;
             d->sy_thr_lock  = (int32_t)(d->sync_thr_locked * Q13_F);
             d->sy_thr_valid = 1;

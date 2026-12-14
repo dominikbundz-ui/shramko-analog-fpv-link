@@ -23,6 +23,9 @@ void settings_read(const char *path, analog_settings_t *s) {
     s->steady_black = 1;
     s->flywheel = 1;
     s->hold_lost = 1;
+#ifdef CVBS_SYNC_THR_SWITCH
+    s->sync_fast = 0;
+#endif
     FILE *f = fopen(path, "r");
     if (!f) return;
     char line[128];
@@ -40,6 +43,9 @@ void settings_read(const char *path, analog_settings_t *s) {
         if (!strcmp(line, "sync_flywheel")) s->flywheel = on(v, 1);
         if (!strcmp(line, "hold_lost_lines")) s->hold_lost = on(v, 1);
         if (!strcmp(line, "temporal_filter")) s->temporal = on(v, 1);
+#ifdef CVBS_SYNC_THR_SWITCH
+        if (!strcmp(line, "sync_threshold_gain")) s->sync_fast = !strcmp(v, "1.0") || !strcmp(v, "1");   /* exactly "1.0" or "1"; anything else 0.25 */
+#endif
     }
     fclose(f);
 }
@@ -52,3 +58,9 @@ void settings_apply(const analog_settings_t *s, int *despike, int *steady, int *
     __atomic_store_n(lowpass, s->channel_filter, __ATOMIC_RELAXED);
     __atomic_store_n(calm, s->temporal, __ATOMIC_RELAXED);
 }
+
+#ifdef CVBS_SYNC_THR_SWITCH
+void settings_apply_sync(const analog_settings_t *s, int *sync_fast) {
+    *sync_fast = s->sync_fast;
+}
+#endif

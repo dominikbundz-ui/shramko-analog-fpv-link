@@ -15,9 +15,16 @@ typedef struct {
     int temporal;       /* mix still parts of the picture with the frame before (field_calm) */
     int flywheel;       /* line and field flywheel (fm_cvbs_demod's flywheel) */
     int hold_lost;      /* lines with nothing of the picture left show the frame before's (field_calm) */
+#ifdef CVBS_SYNC_THR_SWITCH
+    int sync_fast;      /* sync_threshold_gain=1.0: the slicer threshold takes each line's level (fm_cvbs_demod's sync_thr_fast) */
+#endif
 } analog_settings_t;
 
 /* Defaults for what the file does not say, or when there is no file */
 void settings_read(const char *path, analog_settings_t *s);
 void settings_apply(const analog_settings_t *s, int *despike, int *steady, int *calm, int *lowpass, int *flywheel, int *hold);
+#ifdef CVBS_SYNC_THR_SWITCH
+/* The A/B build's sync slicer setting (-DCVBS_SYNC_THR_SWITCH): sync_threshold_gain=0.25 (default) or 1.0 */
+void settings_apply_sync(const analog_settings_t *s, int *sync_fast);
+#endif
 #endif

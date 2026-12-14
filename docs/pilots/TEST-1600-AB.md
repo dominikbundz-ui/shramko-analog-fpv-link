@@ -79,9 +79,18 @@ bash "$FP" --dry-run snap probny           # nic nie wysyła do gogli: pokazuje,
 
 ### 0.2 Visor wyłączony
 
-Visor ma być **nieaktywny w tej sesji gogli**. Jeżeli Visor ma własny, opisany przez autora sposób wyłączenia (bez
-odinstalowania), użyj go zgodnie z jego instrukcją. Jeżeli Visor startuje sam przy każdym włączeniu i nie da się go
-wyłączyć bez zmiany jego plików, **test z dronem jest niemożliwy**: zatrzymaj się tutaj i napisz nam to.
+Visor ma być **nieaktywny w tej sesji gogli**. Visor ma własny wyłącznik w swoim menu: w menu Visora joystick
+**w prawo**, potem wybór **pluginu** (według pilota testowego; dokładne nazwy pozycji zapisz w raporcie). Używamy
+tylko tego wyłącznika. Nie odinstalowujemy Visora i nie zmieniamy jego plików.
+
+1. Wyłącz Visora w jego menu, tak jak wyżej.
+2. Wyłącz i włącz gogle. Przełącz na analog i sprawdź, czy Visor znowu się uruchamia. Jeżeli tak, wyłącznik nie
+   przetrwał restartu: wyłącz go jeszcze raz i **nie wyłączaj już gogli** aż do końca testu (część B nie potrzebuje
+   restartu; jedyny restart przed nią jest po benchu w części A, wtedy wyłącz Visora jeszcze raz). Zapisz w raporcie, który z tych dwóch przypadków był u Ciebie.
+3. Odczyty `snap` w części 0.4 pokażą, czy po wyłączeniu w procesach nie zostało nic Visora.
+
+Jeżeli Visora nie da się wyłączyć bez zmiany jego plików, **test z dronem jest niemożliwy**: zatrzymaj się tutaj
+i napisz nam to.
 
 ### 0.3 Włącz gogle i włącz adb [RADIO: nie] [ZAPIS: nie na dysku; adb do wyłączenia gogli]
 
@@ -226,6 +235,7 @@ Jeżeli się zmienił, przerywa.
 ```
 
 Potem wyłącz i włącz gogle, zrób `snap` i `compare 05-przed-bench <nowy> final`.
+Jeżeli w 0.2 wyłącznik Visora nie przetrwał restartu, wyłącz Visora znowu w jego menu, zanim przejdziesz do części B.
 
 **Wynik:** katalog `colour-live/runs/neon_HHMMSS/` (`table.txt`, `log.txt`). Wyślij go.
 

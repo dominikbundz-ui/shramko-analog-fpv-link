@@ -27,6 +27,24 @@ Every change is behind `#ifdef SHRAMKO_STANDALONE`; without that define the file
 Not changed: the radio hook, its sentinel check (it refuses unless the radio's start slot and band table hold the
 stock words), the image loader, the decoder, the scan, the writer.
 
+## Decoder A/B options (DSP review; not in `tinkerglass-shramko.patch`)
+
+For an A/B test of the live decoder on firmware 01.00.1600 (v0.5.2 'try' runs this `view/` code as tinkerglass's
+`mods/analog/bin/analog_view`). Everything is off unless asked for, so the stock builds do not change:
+`-O3 -DCVBS_OUT_YUV` (NDK r27d, no `SHRAMKO_STANDALONE`) rebuilds the
+tinkerglass f5042f0 bundle's `analog_view` byte for byte (SHA-256 `262c413d…4a5c`), and `build_v04.sh` still gives
+the `analog_view` in `../SHA256SUMS.txt`.
+
+| Option | What | Measured offline |
+|---|---|---|
+| `CVBS_CLICK_DEFAULT` (default `CVBS_CLICK_SPIKES`, the stock value) | `fm_cvbs_init()`'s click filter (review B7) | The live view sets its own from `settings.c` (`click_filter`, default `Phase impulses`) right after init, so the macro does not change the picture. It does change the channel search (`scan.c` `video()`, run as `analog_view scan`), which uses no settings: with `CVBS_CLICK_IMPULSES` its hsync_count and frequency offset differed from stock on 23 of 23 recorded and synthetic inputs. Keep the default for an A/B; changing it is a separate decision |
+| `-DCVBS_SYNC_THR_SWITCH` | runtime key `sync_threshold_gain=1.0` (exactly `1.0` or `1`) in `analog.conf` (read every second): the locked sync slicer threshold takes each clean line's sync/blanking midpoint instead of `0.75 old + 0.25 new` (review S5). Absent or any other value: 0.25, the stock arithmetic | synthetic H-start error, gain 0.25 to 1.0: level wander −40 % (14.5 dB), −22 % (7 dB); flat +1 to +4 % (14.5 to 5 dB), −3 % at 4 dB |
+| `-DCVBS_ATAN_TERMS=3 -DCVBS_ATAN_NEWTON=1` | 3-term atan plus one FRECPS step (review rank 11) | atan rms 3.5e-3 → 4.4e-4 rad. **I/Q entry points only**: `analog_view` feeds phase bytes (`fm_cvbs_process_phase8`), so its binary is the same with or without these |
+
+An A/B binary is a new binary: it needs its own `SHA256SUMS.txt` entry and does not pass v0.5.2's pinned-bundle checks.
+With `-O3 -DCVBS_OUT_YUV -DCVBS_SYNC_THR_SWITCH` (NDK r27d) it is SHA-256 `56c08b5f184325402a1925752d485c13bc9f4a703e70bfc6618d656bb1654412`, 161128 bytes; its channel search
+is the stock one, because the click default is unchanged and the new key is read only by the live view.
+
 ## GUI hide (`gui_hide/shramko_gui.c`, a separate library, not in the patch)
 
 DJI's home screen is opaque and covers the video plane, and only the process that owns a display plane may change its

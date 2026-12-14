@@ -51,15 +51,26 @@ typedef enum {
 #define CVBS_CLICK_OFF      0
 #define CVBS_CLICK_SPIKES   1   /* one sample of frequency far outside both neighbours: their mean */
 #define CVBS_CLICK_IMPULSES 2   /* one sample of phase whose steps in and out disagree: midway */
+/* fm_cvbs_init()'s click filter. The default stays SPIKES (stock), so the builds do not change. SPIKES adds sparkles
+ * (DSP review B7), but the live view sets its own from settings.c right after init; a caller that does not, such as
+ * the channel search (scan.c video()), keeps SPIKES. -DCVBS_CLICK_DEFAULT=CVBS_CLICK_IMPULSES changes those callers
+ * too, the channel search included (it picks channels by hsync_count): a separate, measured decision. */
+#ifndef CVBS_CLICK_DEFAULT
+#define CVBS_CLICK_DEFAULT CVBS_CLICK_SPIKES
+#endif
 
 typedef struct {
     /* Configuration */
     uint32_t sample_rate_hz;   /* e.g. 15360000 or 7680000 */
     int      enable_color;     /* 1 = quadrature chroma + color killer, 0 = luma only */
     int      invert_fm;        /* 0 = standard FPV (sync = lower freq), 1 = inverted */
-    int      despike;          /* click filter of the phase8 path: CVBS_CLICK_* (default CVBS_CLICK_SPIKES) */
+    int      despike;          /* click filter of the phase8 path: CVBS_CLICK_* (default CVBS_CLICK_DEFAULT) */
     int      steady_black;     /* 1 = each line takes the smoothed blanking level instead of its own back porch's */
     int      flywheel;         /* 1 = line and field flywheel (pulses only where predicted; default), 0 = any pulse */
+#ifdef CVBS_SYNC_THR_SWITCH
+    int      sync_thr_fast;    /* locked slicer threshold: 0 = 0.75 old + 0.25 the line's sync/blanking midpoint
+                                * (default), 1 = the midpoint itself (IIR gain 1.0, DSP review S5) */
+#endif
     cvbs_std_t force_std;      /* CVBS_STD_AUTO, NTSC, or PAL */
 
     /* Discriminator state */
