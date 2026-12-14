@@ -118,7 +118,7 @@ nie samego Visora, który według źródeł startuje przy każdym włączeniu go
 Jeżeli Visora nie da się wyłączyć bez zmiany jego plików, **test z dronem jest niemożliwy**: zatrzymaj się tutaj
 i napisz nam to.
 
-Dodatkowo, gdy masz już adb z kroku 0.3, zrób trzy odczyty w trybie cyfrowym, każdy ok. minuty po starcie gogli:
+Dodatkowo, gdy masz już adb z kroku 0.3 (z Visorem zwykle go nie ma: wtedy skrypt robi tylko odczyty USB), zrób trzy odczyty w trybie cyfrowym, każdy ok. minuty po starcie gogli:
 z włączonym pluginem (`bash "$FP" snap 01-plugin-on`), po wyłączeniu pluginu (`snap 02-plugin-off`) i po restarcie
 z wyłączonym pluginem (`snap 03-po-restarcie`; po restarcie najpierw znowu `analog_menu.ps1 status`, bo adb działa do
 wyłączenia gogli). Potem `bash "$FP" compare 01-plugin-on 02-plugin-off none` i
@@ -126,28 +126,35 @@ wyłączenia gogli). Potem `bash "$FP" compare 01-plugin-on 02-plugin-off none` 
 nam te pliki. Tutaj `compare` może pokazać STOP: przy tych trzech odczytach różnice są oczekiwane i to one są
 wynikiem. Odczyty tylko czytają.
 
-### 0.3 Włącz gogle i włącz adb [RADIO: nie] [ZAPIS: nie na dysku; adb do wyłączenia gogli]
+### 0.3 Status (adb) [RADIO: nie] [ZAPIS: nie na dysku; bez Visora: adb do wyłączenia gogli]
 
-Gogle przez USB do komputera. W PowerShell, w katalogu `v0.5.3`:
+> **Gogle z Visorem: bez trybu serwisowego, czyli zawsze z `-NoServiceMode`.** Tryb serwisowy to komenda DUML 0x64,
+> którą wysyła Shramko Goggles Link (`--cli --scan-report`). Na dysku gogli nic nie zapisuje i znika po wyłączeniu.
+> Ale: Goggles Link nie ma ochrony specyficznej dla Visora (z innych modów rozpoznaje tylko tinkerglass);
+> `--scan-report` czyta obszar `/dev/mem` (zwykle ok. 32 MB, maks. 64 MB) i kilka adresów przez `devmem`, czego na 1600
+> nie potwierdziliśmy (najgorzej: restart gogli); na komputerze może podpiąć sterownik WinUSB (okno administratora)
+> i zamknąć DJI Assistant 2. Nie wiemy, czy Visor reaguje na włączone ADB (według recenzji przed instalacją Visora
+> gogle z włączonym kiedyś ADB trzeba przywrócić do czystego stanu). `status` bez `-NoServiceMode`, gdy adb nie widzi
+> gogli, sam uruchamia instalator Goggles Link 1.6.6–1.7.0 o znanym SHA-256, jeśli leży w Pobranych. Dlatego przy
+> Visorze nie trzymaj go w Pobranych, a `tools/pilots/part0_1600.sh` woła `status -NoServiceMode`. Tryb serwisowy
+> tylko świadomie (`FP_SERVICE_MODE=1`), najlepiej dopiero bez Visora.
+
+Gogle przez USB do komputera: najpierw kabel, potem włącz gogle. W PowerShell, w katalogu `v0.5.3`:
 
 ```powershell
+# gogle z Visorem:
+powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status -NoServiceMode
+# gogle bez Visora:
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
 ```
 
-Po włączeniu gogle na 1600 nie mają adb. `status` uruchamia Shramko Goggles Link (1.6.6–1.7.0, sprawdzany po SHA-256),
-który włącza tryb serwisowy (adb) **do wyłączenia gogli**. Sam `status` tylko czyta. Oczekiwany wynik: `not_installed`.
+Po włączeniu gogle na 1600 nie mają adb. Bez Visora `status` uruchamia Shramko Goggles Link (1.6.6–1.7.0, sprawdzany
+po SHA-256), który włącza tryb serwisowy (adb) **do wyłączenia gogli**; sam `status` tylko czyta. Oczekiwany wynik:
+`not_installed`. Z Visorem (`-NoServiceMode`) oczekiwany wynik to kod `needs_service_mode` (kod wyjścia 3): adb nie
+ma, dalej tylko odczyt USB w Windows (skrypt robi to sam), a kroki z adb (0.4 i dalej) pomijasz.
 
-> **Gogle z Visorem: bez trybu serwisowego.** Tryb serwisowy to komenda DUML 0x64 wysłana przez Goggles Link
-> (`--cli --scan-report`). Na dysku gogli nic nie zapisuje i znika po wyłączeniu, ale: Goggles Link nie ma żadnej
-> ochrony przed Visorem (rozpoznaje tylko tinkerglass); `--scan-report` czyta do ok. 32 MB z `/dev/mem`, co na 1600
-> nie było sprawdzane (najgorzej: restart gogli); na komputerze może podpiąć sterownik WinUSB i zamknąć DJI Assistant 2,
-> z którego korzysta instalator i deinstalator Visora; Visor wymaga „czystych” gogli, jeśli kiedykolwiek było na nich
-> włączone ADB. Wystarczy, że instalator `ShramkoGogglesLink-Setup*.exe` leży w Pobranych, a każdy `status` uruchomi go
-> sam. Dlatego `tools/pilots/part0_1600.sh` woła `status -NoServiceMode`: bez adb przechodzi w tryb tylko-USB (lista
-> urządzeń DJI w Windows przy każdym kroku, nic nie jest wysyłane do gogli). Tryb serwisowy tylko świadomie:
-> `FP_SERVICE_MODE=1`, i najlepiej dopiero po usunięciu Visora.
-Jeżeli widzisz jakikolwiek inny stan (np. `leftovers`, `temporary_until_power_off`, `on_at_power_on`, `turned_off`):
-**stop**, wyślij nam wynik.
+Jeżeli widzisz inny stan niż `not_installed` albo, z `-NoServiceMode`, inny kod niż `needs_service_mode` (np.
+`leftovers`, `temporary_until_power_off`, `on_at_power_on`, `turned_off`): **stop**, wyślij nam wynik.
 
 ### 0.4 Pierwszy odczyt i bramka [RADIO: nie] [ZAPIS: nie]
 
