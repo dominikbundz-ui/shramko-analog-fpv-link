@@ -620,6 +620,20 @@ bibliotek Androida (bionic).
     jako fabryczny. Visor nie zostawia więc włączonego adb i nie da się go rozpoznać po USB (tinkerglass ma
     `REV_0540`). Plotki o „blokowaniu ADB” ten pomiar nie potwierdza ani nie obala: adb po prostu nie jest włączone.
   - Wniosek: z Visorem i bez trybu serwisowego części A i B (wymagają adb) nie da się zrobić.
+- **Nasz pomiar z trybem serwisowym (ten sam pilot, 14.12.2026, `FP_SERVICE_MODE=1`, Goggles Link 1.7.0
+  `e8395676…`, wtyczka Visora włączona):**
+  - 1. próba (18:18): tryb serwisowy włączył się w ok. 75 s mimo Visora; `status`: `not_installed`,
+    `stock_now: true`, `ro.build.version.incremental` 38460, `ro.dji.build.version` 10.00.67.17.
+  - Pierwszy odczyt `snap` urwał się po kilku sekundach, w trakcie listy procesów; adb zniknęło, a Windows znowu
+    pokazywał fabryczny układ USB (bez ADB), choć gogle były włączone. Kto wyłącza adb, nie wiemy (Visor? system?).
+  - Z części odczytu: SELinux **Permissive** zaraz po starcie (fabrycznie Enforcing; nasz `status` i
+    `--scan-report` go nie zmieniają, strażnik Goggles Link nie działał), `/vendor` tylko do odczytu,
+    `gps.default.so` `57a7043d…`, brak plików tinkerglass i naszych. W `/data/local/tmp` leżą pozostałości po
+    wcześniejszym użyciu Goggles Link jako monitora PC (`natartos_watchdog.sh` = wersja 1.7.0 bajt w bajt, log, stan
+    `acting`, bez `.pid`, więc nic nie działa).
+  - 2. próba (18:32, `tools/pilots/adbwatch_1600.sh`): `status` odmówił (kod 3) po ok. 5 min; adb się nie pojawiło.
+    Pilot przerwał dalsze próby. Otwarte: czy Visor wyłącza adb lub blokuje ponowne włączenie trybu serwisowego.
+  - Wniosek na dziś: na goglach z Visorem adb jest niestabilne; części A i B odkładamy do czasu bez Visora.
 - Po deinstalacji tinkerglass może zostać `/vendor/tinkerglass` (tinkerglass #153):
   <https://github.com/tinkerglass-org/tinkerglass/issues/153>. Ma to znaczenie, jeżeli Visor przy ponownej instalacji
   sprawdza, czy gogle są „czyste”.
