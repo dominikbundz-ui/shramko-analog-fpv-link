@@ -17,7 +17,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 FP="$HERE/footprint_1600.sh"
 REL=${1:-}
 [ -n "$REL" ] && [ -f "$REL/analog_menu.ps1" ] && [ -f "$REL/SHA256SUMS.txt" ] || {
-  echo "Użycie: bash tools/pilots/part0_1600.sh <folder rozpakowanego v0.5.3 z analog_menu.ps1>"; exit 3; }
+  echo "Użycie: bash tools/pilots/part0_1600.sh <folder rozpakowanego v0.5.3 z analog_menu.ps1>"
+  [ -n "$REL" ] && echo "W '$REL' nie ma analog_menu.ps1 i SHA256SUMS.txt."
+  echo "Pliki analog_menu.ps1 na dysku C: (Pobrane i Pulpit):"
+  ls -d /c/Users/*/Downloads/*/v0.5.3 /c/Users/*/Downloads/*/*/v0.5.3 /c/Users/*/Desktop/*/v0.5.3 2>/dev/null || echo "  (nie znaleziono: rozpakuj analog-v0.5.3-alpha.zip)"
+  exit 3; }
 REL=$(cd "$REL" && pwd)
 [ -f "$FP" ] || { echo "Brak $FP"; exit 3; }
 export FP_OUT=${FP_OUT:-$HOME/test1600/part0-$(date +%Y%m%d-%H%M%S)}   # a new folder each run: snap never overwrites
@@ -29,7 +33,11 @@ if [ -z "${FP_ADB:-}" ]; then
   fi
 fi
 export FP_ADB
-PS=${FP_POWERSHELL:-powershell.exe}
+PS=${FP_POWERSHELL:-}
+if [ -z "$PS" ]; then
+  if command -v powershell.exe >/dev/null 2>&1; then PS=powershell.exe
+  else PS=/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe; fi   # MSYS2 shells do not inherit PATH
+fi
 [ -e "$FP_OUT" ] && [ -n "$(ls -A "$FP_OUT" 2>/dev/null)" ] && { echo "Folder $FP_OUT nie jest pusty: podaj nowy FP_OUT."; exit 3; }
 mkdir -p "$FP_OUT" || exit 3
 LOG="$FP_OUT/part0-log.txt"
