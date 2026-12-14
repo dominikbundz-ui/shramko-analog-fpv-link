@@ -1,7 +1,11 @@
-# Test na goglach z firmware 01.00.1600: A/B dekodera analogowego (tryb „try” z v0.5.2)
+# Test na goglach z firmware 01.00.1600: A/B dekodera analogowego (tryb „try” z v0.5.3)
+
+> **Wersja:** instrukcja jest dla **v0.5.3-alpha** (zalecana dla 01.00.1600). Od v0.5.2 różni się tylko poprawką
+> `end`/`remove` po trybie „try” i wyłączeniu gogli. Paczka tinkerglass i dekoder `analog_view` są te same, więc
+> wszystkie sumy SHA-256 w tej instrukcji się nie zmieniają.
 
 Zestaw dla pilota. Krok po kroku, po polsku. Gogle: DJI Goggles 3 (`e3t_zv902`), firmware **01.00.1600**, na których
-jest **zainstalowany Visor** (zamknięty, płatny mod analogowy). Komputer: Windows, PowerShell (jak w release v0.5.2)
+jest **zainstalowany Visor** (zamknięty, płatny mod analogowy). Komputer: Windows, PowerShell (jak w release v0.5.3)
 oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ## Najpierw zasady (nie do negocjacji)
@@ -14,7 +18,7 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
    „śladu” gogli (część 0) i ten odczyt powtarzamy przed i po każdym kroku.
 3. **Jeżeli Visor używa tinkerglass albo tych samych plików startowych co my, test z dronem jest niemożliwy.** Skrypt
    kontrolny mówi wtedy `GATE: STOP`. Kończymy w tym miejscu. To nie jest błąd, tylko odpowiedź.
-4. **Nie latamy.** README v0.5.2 mówi wprost: „Alpha, bench only, never to fly”. Dron w tym teście **stoi albo jest
+4. **Nie latamy.** README v0.5.3 mówi wprost: „Alpha, bench only, never to fly”. Dron w tym teście **stoi albo jest
    niesiony w ręku, bez śmigieł**. Nikt nie lata, patrząc w te gogle w trybie ANALOG.
 5. **Żadnego odblokowywania mocy, regionu ani „FCC”.** Gogle tylko odbierają analog. Odblokowanie mocy nadawania jest
    w Polsce i w UE nielegalne i zapisuje konfigurację regionu. Nie jest częścią tego projektu i nie opisujemy go.
@@ -32,17 +36,17 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ## Co da się sprawdzić na 1600, a czego nie (uczciwie)
 
-- Na 1600 obraz analogowy daje **tinkerglass z release v0.5.2**, tryb **„try”** (tymczasowy). Dekoder to plik
+- Na 1600 obraz analogowy daje **tinkerglass z release v0.5.3**, tryb **„try”** (tymczasowy). Dekoder to plik
   `mods/analog/bin/analog_view` z paczki tinkerglass (SHA-256
   `262c413d878f1f325703dd8044d25b327832369810c14617c23ddb4892d04a5c`, 160856 bajtów). Jego źródło to
   `release/v0.4/source/tinkerglass-analog/view/*.c` (`fm_cvbs_demod.c`, `settings.c`, …). Sprawdziliśmy to: z tych
   źródeł, kompilatorem Android NDK r27d, wychodzi plik bajt w bajt taki sam (dodatek 2).
 - **Test A/B na goglach dotyczy jednego ustawienia: „Click filter”** (`Single samples` kontra `Phase impulses`). To
   jest punkt B7 przeglądu DSP: filtr „Single samples” (w kodzie `CVBS_CLICK_SPIKES`) w symulacji dawał 1,5–6 razy więcej
-  białych i czarnych kropek. W v0.5.2 domyślne jest już `Phase impulses`, więc test sprawdza w powietrzu, czy to
+  białych i czarnych kropek. Od v0.5.2 domyślne jest już `Phase impulses`, więc test sprawdza w powietrzu, czy to
   prawda także na Twoim sprzęcie. To ustawienie zmienia się w menu gogli, bez nowego pliku.
 - **Poprawki S5 (synchronizacja), „rank 11” (atan + krok Newtona) i filtr luma zależny od CNR wymagają nowej binarki.**
-  Release v0.5.2 odrzuca każdy plik inny niż oryginalny (sprawdza SHA-256 w sześciu miejscach). Bezpiecznej i
+  Release v0.5.3 odrzuca każdy plik inny niż oryginalny (sprawdza SHA-256 w sześciu miejscach). Bezpiecznej i
   sprawdzonej drogi podmiany dekodera w trybie „try” nie ma. **Te poprawki nie są częścią tego testu.** Możesz za to
   sam sprawdzić, że oryginalny dekoder powstaje z naszych źródeł (dodatek 2, tylko PC).
 - **Kolor na żywo (colour-live) i poprawki dec7/OWNLVL z v0.3.1 nie dadzą się przetestować w powietrzu na 1600.**
@@ -55,14 +59,14 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ### 0.1 Komputer [PC] [RADIO: nie] [ZAPIS: nie]
 
-1. Pobierz release **v0.5.2-alpha** i rozpakuj. W katalogu `v0.5.2` są `analog_menu.ps1`, `analog_menu.sh`,
+1. Pobierz release **v0.5.3-alpha** i rozpakuj. W katalogu `v0.5.3` są `analog_menu.ps1`, `analog_menu.sh`,
    `README.md`. Przeczytaj `README.md`.
 2. Zamknij **DJI Assistant 2** (skrypt i tak odmówi, gdy działa).
 3. Zainstaluj **Git for Windows** (daje Git Bash) i sklonuj repozytorium projektu, w którym jest ten plik:
    `git clone -b claude/test-1600-ab https://github.com/dominikbundz-ui/shramko-analog-fpv-link.git shramko-analog-fpv-link`
    (ta gałąź forka; skryptu nie ma jeszcze w głównym repozytorium). Skrypt kontrolny to
    `tools/pilots/footprint_1600.sh`.
-4. Pierwsze uruchomienie skryptu w PowerShell pobiera adb i Pythona i sprawdza ich SHA-256 (opis w `README.md` v0.5.2). Tego
+4. Pierwsze uruchomienie skryptu w PowerShell pobiera adb i Pythona i sprawdza ich SHA-256 (opis w `README.md` v0.5.3). Tego
    samego `adb.exe` używamy w Git Bash, żeby na komputerze nie walczyły dwa różne serwery adb.
 
 W **Git Bash**, w każdym nowym oknie (podmień ścieżki na swoje):
@@ -94,7 +98,7 @@ i napisz nam to.
 
 ### 0.3 Włącz gogle i włącz adb [RADIO: nie] [ZAPIS: nie na dysku; adb do wyłączenia gogli]
 
-Gogle przez USB do komputera. W PowerShell, w katalogu `v0.5.2`:
+Gogle przez USB do komputera. W PowerShell, w katalogu `v0.5.3`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
@@ -245,7 +249,7 @@ Jeżeli w 0.2 wyłącznik Visora nie przetrwał restartu, wyłącz Visora znowu 
 
 ### B.0 Co jest porównywane
 
-- **A** = oryginalny tinkerglass z v0.5.2, ustawienie **Click filter = Phase impulses** (domyślne).
+- **A** = oryginalny tinkerglass z v0.5.3, ustawienie **Click filter = Phase impulses** (domyślne).
 - **B** = ten sam oryginalny tinkerglass, **Click filter = Single samples**.
 - Kolejność przebiegów: **A1, B, A2**. Drugie A pokazuje, czy coś się zmieniło po drodze (bateria, ludzie, pogoda).
 - Plik dekodera jest ten sam, oryginalny. **Żadnej obcej binarki.** Poprawek S5 i „rank 11” tu nie testujemy (patrz
@@ -273,7 +277,7 @@ bash "$FP" gate 10-przed-try                      # musi być GATE: OK
 
 ### B.3 Start „try” [RADIO: odbiór po wybraniu ANALOG] [ZAPIS: tak]
 
-W PowerShell, katalog `v0.5.2`:
+W PowerShell, katalog `v0.5.3`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 try -AcceptRisk
@@ -285,7 +289,7 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 try -AcceptRisk
 |---|---|---|
 | SELinux na permissive (1 bajt w pamięci jądra przez `/dev/mem`) | RAM | tylko wyłączenie gogli (`end` tego nie cofa) |
 | RAM-dysk (tmpfs) z tinkerglass na `/vendor/tinkerglass` (25 plików, 1 230 399 bajtów) | RAM | wyłączenie gogli albo `end` |
-| pusty katalog `/vendor/tinkerglass` (punkt montowania; tgd przemontowuje `/vendor` do zapisu, żeby go utworzyć) | dysk, zostaje po wyłączeniu gogli | `end` (README v0.5.2: zostaje „until you run `end`”; `end` sprawdza, że nie ma w nim `current` ani `boot.rc`). Jeżeli pusty katalog jednak zostanie, jest nasz i nic nie uruchamia, ale `status` pokaże `leftovers` |
+| pusty katalog `/vendor/tinkerglass` (punkt montowania; tgd przemontowuje `/vendor` do zapisu, żeby go utworzyć) | dysk, zostaje po wyłączeniu gogli | `end` (README v0.5.3: zostaje „until you run `end`”; `end` sprawdza, że nie ma w nim `current` ani `boot.rc`). Jeżeli pusty katalog jednak zostanie, jest nasz i nic nie uruchamia, ale `status` pokaże `leftovers` |
 | `/data/tinkerglass` (`uploads/<uuid>`, potem ustawienia, logi) | dysk | `end` (kasuje cały `/data/tinkerglass`) |
 | nic w `/cache/upgrade_test` | – | – |
 
@@ -416,7 +420,7 @@ potem wraca menu DJI. **SELinux zostaje permissive aż do wyłączenia gogli.**
 
 1. Wyłącz gogle. Włącz.
 2. PowerShell: `analog_menu.ps1 status` (włącza adb do wyłączenia gogli). Wynik: `not_installed`. Jeżeli pokazuje
-   `leftovers` z samym `/vendor/tinkerglass`, `end` nie usunął pustego katalogu (README v0.5.2 mówi, że `end` go
+   `leftovers` z samym `/vendor/tinkerglass`, `end` nie usunął pustego katalogu (README v0.5.3 mówi, że `end` go
    usuwa; nie sprawdzaliśmy tego na goglach): zrób jeszcze raz `end`, a gdy zostaje, wyślij nam wynik.
 3. Git Bash:
 
@@ -458,7 +462,7 @@ oznacza, że coś, czego nie zrobił ten zestaw, zmieniło gogle.
   należeć do Visora). `end` kasuje cały `/data/tinkerglass`, a nie wiemy, czyje są te pliki.
 - **Wyłącz gogle.** To kończy RAM-dysk, sesję „try” i SELinux permissive. Na dysku zostają tylko pusty
   `/vendor/tinkerglass` i `/data/tinkerglass`.
-- Wyślij nam wszystkie pliki z `$FP_OUT` i katalog `runs/` z v0.5.2. Zdecydujemy, czy `end` jest bezpieczny.
+- Wyślij nam wszystkie pliki z `$FP_OUT` i katalog `runs/` z v0.5.3. Zdecydujemy, czy `end` jest bezpieczny.
 
 ### Gdy coś innego pójdzie źle
 
@@ -478,13 +482,13 @@ Czego ten zestaw nigdy nie robi: nie pisze do `/system`, bootloadera, slotu star
 
 ## Jak wysłać wyniki
 
-1. Zrób jeden folder: `$FP_OUT` (wszystkie odczyty), `runs/` z katalogu v0.5.2, `~/test1600/logi/`, tabela z B.12,
+1. Zrób jeden folder: `$FP_OUT` (wszystkie odczyty), `runs/` z katalogu v0.5.3, `~/test1600/logi/`, tabela z B.12,
    wynik części A (`colour-live/runs/neon_*`), Twoje `SHA256SUMS.txt` z części A.
 2. **Przed wysłaniem** sprawdź, czy w plikach nie ma Twojego numeru seryjnego gogli ani drona:
    `grep -ri 'TWÓJ_NUMER' folder/`. Odczyty `footprint` nie zapisują numeru seryjnego (tylko liczbę urządzeń adb). Log
    Goggles Link (`runs/*/goggles_link.txt`) sprawdź szczególnie.
 3. Filmy (telefon, DVR): wrzuć na dysk albo YouTube jako „niepubliczne” i daj link.
-4. Wyślij w zgłoszeniu release v0.5.2: <https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57>, tytuł
+4. Wyślij w zgłoszeniu release v0.5.3: <https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57>, tytuł
    „TEST-1600-AB”. Napisz też, czy Visor był w tej sesji wyłączony i jak.
 
 ---
@@ -493,7 +497,7 @@ Czego ten zestaw nigdy nie robi: nie pisze do `/system`, bootloadera, slotu star
 
 Wszystkie poniższe liczby i sumy pochodzą z poleceń uruchomionych przy pisaniu tego zestawu (commit `d1cdab6`), bez gogli:
 
-- Paczka tinkerglass w v0.5.2: `menu/goggles-mods/dist-tinkerglass/tinkerglass-0.3.0-dev-f5042f0.zip`, SHA-256
+- Paczka tinkerglass w v0.5.3: `menu/goggles-mods/dist-tinkerglass/tinkerglass-0.3.0-dev-f5042f0.zip`, SHA-256
   `d1f2f30648288a326166c221151be9229c0285ba0a90d32162fd8094b274b454`. `analog_view` w niej: SHA-256 `262c413d…4a5c`.
 - Plan „try” (`analog_menu.py` `_plan` dla 01.00.1600, bez startu przy włączeniu): 25 plików, 1 230 399 bajtów,
   katalog `v0.3.0-dev-f5042f0-676981d8`.
@@ -510,7 +514,7 @@ Wszystkie poniższe liczby i sumy pochodzą z poleceń uruchomionych przy pisani
   uruchamiany.** Pierwszy prawdziwy odczyt może pokazać fałszywe alarmy (np. `adbd` trybu serwisowego). Wtedy
   zatrzymaj się i wyślij odczyt.
 
-## Dodatek 2 (opcjonalny, tylko PC): sprawdź, że dekoder z v0.5.2 powstaje z naszych źródeł
+## Dodatek 2 (opcjonalny, tylko PC): sprawdź, że dekoder z v0.5.3 powstaje z naszych źródeł
 
 [PC] [RADIO: nie] [ZAPIS: nie]. Potrzebny Android NDK **r27d** (27.3.13750724) z developer.android.com, zgodny z sumą
 podaną na stronie Google. W Git Bash, w katalogu `release/v0.4/source` repozytorium (podmień `NDK`):
@@ -530,5 +534,5 @@ sha256sum $OUT/analog_view    # ma być 262c413d878f1f325703dd8044d25b3278323698
 
 U nas (Linux, NDK r27d `linux-x86_64`) wyszło `262c413d…4a5c`, 160856 bajtów, tak samo jak w paczce. Z jednym
 ostrzeżeniem kompilatora (`impulse_e` nieużywana). Na Windows tego nie sprawdzaliśmy. To tylko sprawdzenie: tej
-binarki **nie** wgrywasz na gogle (v0.5.2 wgrywa własną, identyczną). zig nie nadaje się do tej kompilacji: nie ma
+binarki **nie** wgrywasz na gogle (v0.5.3 wgrywa własną, identyczną). zig nie nadaje się do tej kompilacji: nie ma
 bibliotek Androida (bionic).
