@@ -1,8 +1,11 @@
 # Test na goglach z firmware 01.00.1600: A/B dekodera analogowego (tryb „try” z v0.5.3)
 
 > **Wersja:** instrukcja jest dla **v0.5.3-alpha** (zalecana dla 01.00.1600). Od v0.5.2 różni się tylko poprawką
-> `end`/`remove` po trybie „try” i wyłączeniu gogli. Paczka tinkerglass i dekoder `analog_view` są te same, więc
-> wszystkie sumy SHA-256 w tej instrukcji się nie zmieniają.
+> `end`/`remove` w programie Shramko Goggles Link 1.7.1 (panel analogowy). Uruchamianie `analog_menu.ps1` z
+> rozpakowanego folderu, jak w tej instrukcji, działa tak samo jak w v0.5.2. Paczka tinkerglass i dekoder
+> `analog_view` są te same, więc wszystkie sumy SHA-256 w tej instrukcji się nie zmieniają. Plik wydania
+> `analog-v0.5.3-alpha.zip`: 1 739 079 bajtów, SHA-256
+> `353f5c73f99653db5be635d791ed8f4f549773292365f5a72927bea47f419ecc` (sprawdziliśmy u siebie). Inna suma: nie rozpakowuj.
 
 Zestaw dla pilota. Krok po kroku, po polsku. Gogle: DJI Goggles 3 (`e3t_zv902`), firmware **01.00.1600**, na których
 jest **zainstalowany Visor** (zamknięty, płatny mod analogowy). Komputer: Windows, PowerShell (jak w release v0.5.3)
@@ -53,7 +56,7 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
   białych i czarnych kropek. Od v0.5.2 domyślne jest już `Phase impulses`, więc test sprawdza w powietrzu, czy to
   prawda także na Twoim sprzęcie. To ustawienie zmienia się w menu gogli, bez nowego pliku.
 - **Poprawki S5 (synchronizacja), „rank 11” (atan + krok Newtona) i filtr luma zależny od CNR wymagają nowej binarki.**
-  Release v0.5.3 odrzuca każdy plik inny niż oryginalny (sprawdza SHA-256 w sześciu miejscach). Bezpiecznej i
+  Release v0.5.3 odrzuca każdy plik inny niż oryginalny (sprawdza SHA-256 paczki, plików w paczce i kopii `tgd` na goglach). Bezpiecznej i
   sprawdzonej drogi podmiany dekodera w trybie „try” nie ma. **Te poprawki nie są częścią tego testu.** Możesz za to
   sam sprawdzić, że oryginalny dekoder powstaje z naszych źródeł (dodatek 2, tylko PC).
 - **Kolor na żywo (colour-live) i poprawki dec7/OWNLVL z v0.3.1 nie dadzą się przetestować w powietrzu na 1600.**
@@ -124,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
 
 Po włączeniu gogle na 1600 nie mają adb. `status` uruchamia Shramko Goggles Link (1.6.6–1.7.0, sprawdzany po SHA-256),
 który włącza tryb serwisowy (adb) **do wyłączenia gogli**. Sam `status` tylko czyta. Oczekiwany wynik: `not_installed`.
-Jeżeli widzisz cokolwiek innego (`ours`, `other_tinkerglass`, `leftovers`, `temporary_until_power_off`, Permanent):
+Jeżeli widzisz jakikolwiek inny stan (np. `leftovers`, `temporary_until_power_off`, `installed`, `paused`):
 **stop**, wyślij nam wynik.
 
 ### 0.4 Pierwszy odczyt i bramka [RADIO: nie] [ZAPIS: nie]
@@ -308,10 +311,11 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 try -AcceptRisk
 | Zapis | Gdzie | Cofa to |
 |---|---|---|
 | SELinux na permissive (1 bajt w pamięci jądra przez `/dev/mem`) | RAM | tylko wyłączenie gogli (`end` tego nie cofa) |
-| RAM-dysk (tmpfs) z tinkerglass na `/vendor/tinkerglass` (25 plików, 1 230 399 bajtów) | RAM | wyłączenie gogli albo `end` |
+| RAM-dysk (tmpfs) z tinkerglass na `/vendor/tinkerglass` (25 plików planu, razem 1 230 399 bajtów, plus plik `index`) | RAM | wyłączenie gogli albo `end` |
 | pusty katalog `/vendor/tinkerglass` (punkt montowania; tgd przemontowuje `/vendor` do zapisu, żeby go utworzyć) | dysk, zostaje po wyłączeniu gogli | `end` (README v0.5.3: zostaje „until you run `end`”; `end` sprawdza, że nie ma w nim `current` ani `boot.rc`). Jeżeli pusty katalog jednak zostanie, jest nasz i nic nie uruchamia, ale `status` pokaże `leftovers` |
 | `/data/tinkerglass` (`uploads/<uuid>`, potem ustawienia, logi) | dysk | `end` (kasuje cały `/data/tinkerglass`) |
 | nic w `/cache/upgrade_test` | – | – |
+| filmy nagrane DVR gogli w trybie ANALOG na karcie SD (`/mnt/media_rw/sdcard0/DCIM/`): mod analogowy poprawia w nich znaczniki czasu **w miejscu** (tak deklaruje kanał wydania v0.5.3) | karta SD | nie cofa się; dlatego w B.6 włóż **osobną, pustą kartę SD** albo nie nagrywaj DVR gogli |
 
 „try” odmawia bez zapisu, gdy na goglach już działa tinkerglass, który nie jest nasz, albo gdy jest zainstalowany
 tryb Permanent. Jeżeli tinkerglass nie stanie się „healthy” w 60 s, „try” sam go kończy.
@@ -367,7 +371,7 @@ i porównaj `sha256sum` z `orig.sha` (`"$FP_ADB" exec-out cat … | sha256sum`).
 
 1. Włącz nagrywanie: **telefon przez okular gogli** (statyw albo uchwyt, ostrość na obraz, cały kadr) i, jeżeli gogle
    nagrywają w trybie ANALOG, ich DVR (tego nie sprawdzaliśmy; jeżeli plik jest czarny albo go nie ma, wystarczy
-   telefon). Na początku powiedz do telefonu: „A1, Phase impulses, godzina …”.
+   telefon). DVR gogli tylko na **osobnej, pustej karcie SD**: mod poprawia nagrane pliki w miejscu (tabela w B.3). Na początku powiedz do telefonu: „A1, Phase impulses, godzina …”.
 2. Pomocnik stoi przy goglach z dronem, kamera na wprost. 10 s spokojnie.
 3. Pomocnik idzie prosto od gogli. Przy każdym znaczniku (25 m, 50 m, …):
    - pokazuje kamerze kartkę z numerem (2 s),
@@ -433,7 +437,9 @@ bash "$FP" compare 19-przed-end 20-po-end end
 ```
 
 `end` kończy sesję, uruchamia `tgd uninstall --purge` z kopii w `/data/shramko-analog` (root, 0700; ten katalog zostaje)
-i sprawdza, że nie zostało nic z tinkerglass ani start w plikach startowych. Ekran gogli jest przez 3–10 s czarny,
+i sprawdza, że nie ma `/vendor/tinkerglass/current`, `/vendor/tinkerglass/boot.rc`, `/data/tinkerglass`,
+`/data/vendor/tinkerglass` ani startu tinkerglass w `/cache/upgrade_test`. Samego pustego katalogu `/vendor/tinkerglass`
+nie sprawdza. Swoją kopię `tgd` po pracy kasuje. Ekran gogli jest przez 3–10 s czarny,
 potem wraca menu DJI. **SELinux zostaje permissive aż do wyłączenia gogli.**
 
 ### B.11 Wyłącz i włącz gogle, ostatni odczyt [RADIO: nie] [ZAPIS: nie]
@@ -441,7 +447,11 @@ potem wraca menu DJI. **SELinux zostaje permissive aż do wyłączenia gogli.**
 1. Wyłącz gogle. Włącz.
 2. PowerShell: `analog_menu.ps1 status` (włącza adb do wyłączenia gogli). Wynik: `not_installed`. Jeżeli pokazuje
    `leftovers` z samym `/vendor/tinkerglass`, `end` nie usunął pustego katalogu (README v0.5.3 mówi, że `end` go
-   usuwa; nie sprawdzaliśmy tego na goglach): zrób jeszcze raz `end`, a gdy zostaje, wyślij nam wynik.
+   usuwa; nie sprawdzaliśmy tego na goglach): zrób jeszcze raz `end`, a gdy zostaje, wyślij nam wynik. **Każdy `end`
+   znowu przełącza SELinux na permissive** (do wyłączenia gogli). Po drugim `end` wyłącz i włącz gogle jeszcze raz
+   i znowu `status`, zanim zrobisz krok 3. Uwaga: `end` w stanie `leftovers` kasuje `/data/tinkerglass`,
+   `/data/vendor/tinkerglass` i zawartość `/vendor/tinkerglass` bez sprawdzania, czyje to jest; dlatego część B
+   tylko na goglach bez innych modów (zasada 3a), a w odczycie `00-start` tych ścieżek nie było (`GATE: OK`), więc wszystko, co `end` skasuje, powstało w tej sesji.
 3. Git Bash:
 
 ```bash
@@ -452,7 +462,7 @@ bash "$FP" gate 30-final                        # SELinux znowu Enforcing; pusty
 
 `compare … final` przepuszcza tylko: pusty `/vendor/tinkerglass`, `/data/shramko-analog`, `/data/local/tmp/odji`
 (po benchu) i inne PID-y. Jeżeli pusty `/vendor/tinkerglass` jednak został, `gate` pokaże STOP, a `status` `leftovers`:
-następny test zacznij dopiero po `end`, który go usunie, albo po naszej odpowiedzi. **Dopiero gdy `compare … final` jest OK, Visor może znowu być używany.**
+następny test zacznij dopiero po `end`, który go usunie, albo po naszej odpowiedzi. **Dopiero gdy `compare … final` jest OK, gogle są gotowe na inne mody (np. ponowną instalację Visora).**
 
 ### B.12 Tabela do wypełnienia
 
