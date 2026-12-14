@@ -18,6 +18,13 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
    „śladu” gogli (część 0) i ten odczyt powtarzamy przed i po każdym kroku.
 3. **Jeżeli Visor używa tinkerglass albo tych samych plików startowych co my, test z dronem jest niemożliwy.** Skrypt
    kontrolny mówi wtedy `GATE: STOP`. Kończymy w tym miejscu. To nie jest błąd, tylko odpowiedź.
+3a. **Część B (tinkerglass „try”) tylko na goglach bez zainstalowanego Visora.** Publiczne źródła (stan 14.12.2026)
+   mówią zgodnie „jeden mod naraz” (FPV Know-It-All), a jeden użytkownik IntoFPV opisuje, że Visor blokuje innym
+   narzędziom root przez ADB i nie działa obok innych modów (relacja niepotwierdzona przez Visor). Visor nie ujawnia,
+   jakie pliki zmienia, a jego wyłącznik w menu dotyczy pojedynczego pluginu, nie całego Visora. Z zainstalowanym
+   Visorem robisz więc **tylko część 0 (odczyt) i część A (bench na PC)**. Czy odinstalować Visora (na stronie Visora:
+   Device Management → Remove; ponowna instalacja może wymagać zgody Visora, a forum wspomina limit ok. 4
+   deinstalacji), decydujesz Ty; ta instrukcja tego nie wymaga i tego nie opisuje. Źródła: Dodatek 3.
 4. **Nie latamy.** README v0.5.3 mówi wprost: „Alpha, bench only, never to fly”. Dron w tym teście **stoi albo jest
    niesiony w ręku, bez śmigieł**. Nikt nie lata, patrząc w te gogle w trybie ANALOG.
 5. **Żadnego odblokowywania mocy, regionu ani „FCC”.** Gogle tylko odbierają analog. Odblokowanie mocy nadawania jest
@@ -83,9 +90,12 @@ bash "$FP" --dry-run snap probny           # nic nie wysyła do gogli: pokazuje,
 
 ### 0.2 Visor wyłączony
 
-Visor ma być **nieaktywny w tej sesji gogli**. Visor ma własny wyłącznik w swoim menu: w menu Visora joystick
-**w prawo**, potem wybór **pluginu** (według pilota testowego; dokładne nazwy pozycji zapisz w raporcie). Używamy
-tylko tego wyłącznika. Nie odinstalowujemy Visora i nie zmieniamy jego plików.
+Visor ma być **nieaktywny w tej sesji gogli**. Visor ma własny wyłącznik pluginów w swoim menu. Pilot testowy
+opisał go jako „joystick w prawo, potem plugin”; jedyne publiczne źródło (blog.unmanned.tech) pisze, że menu Visora
+otwiera się górnym joystickiem **w lewo, w stronę soczewek**, i pojawia się **po prawej stronie** (działy Plugins,
+Settings, Design). Zapisz w raporcie, który ruch działa u Ciebie i jak nazywają się pozycje. Używamy tylko tego
+wyłącznika. Nie odinstalowujemy Visora i nie zmieniamy jego plików. Pamiętaj: to wyłącza **plugin** (Analog VRX),
+nie samego Visora, który według źródeł startuje przy każdym włączeniu gogli (dlatego zasada 3a).
 
 1. Wyłącz Visora w jego menu, tak jak wyżej.
 2. Wyłącz i włącz gogle. Przełącz na analog i sprawdź, czy Visor znowu się uruchamia. Jeżeli tak, wyłącznik nie
@@ -95,6 +105,14 @@ tylko tego wyłącznika. Nie odinstalowujemy Visora i nie zmieniamy jego plików
 
 Jeżeli Visora nie da się wyłączyć bez zmiany jego plików, **test z dronem jest niemożliwy**: zatrzymaj się tutaj
 i napisz nam to.
+
+Dodatkowo, gdy masz już adb z kroku 0.3, zrób trzy odczyty w trybie cyfrowym, każdy ok. minuty po starcie gogli:
+z włączonym pluginem (`bash "$FP" snap 01-plugin-on`), po wyłączeniu pluginu (`snap 02-plugin-off`) i po restarcie
+z wyłączonym pluginem (`snap 03-po-restarcie`; po restarcie najpierw znowu `analog_menu.ps1 status`, bo adb działa do
+wyłączenia gogli). Potem `bash "$FP" compare 01-plugin-on 02-plugin-off none` i
+`bash "$FP" compare 02-plugin-off 03-po-restarcie none`. Różnice pokażą, co Visor uruchamia w każdym stanie. Wyślij
+nam te pliki. Tutaj `compare` może pokazać STOP: przy tych trzech odczytach różnice są oczekiwane i to one są
+wynikiem. Odczyty tylko czytają.
 
 ### 0.3 Włącz gogle i włącz adb [RADIO: nie] [ZAPIS: nie na dysku; adb do wyłączenia gogli]
 
@@ -246,6 +264,8 @@ Jeżeli w 0.2 wyłącznik Visora nie przetrwał restartu, wyłącz Visora znowu 
 ---
 
 ## Część B. A/B z dronem w trybie „try”: Click filter `Phase impulses` kontra `Single samples`
+
+**Tylko na goglach bez zainstalowanego Visora (zasada 3a).** Z Visorem zainstalowanym kończysz na części A.
 
 ### B.0 Co jest porównywane
 
@@ -536,3 +556,24 @@ U nas (Linux, NDK r27d `linux-x86_64`) wyszło `262c413d…4a5c`, 160856 bajtów
 ostrzeżeniem kompilatora (`impulse_e` nieużywana). Na Windows tego nie sprawdzaliśmy. To tylko sprawdzenie: tej
 binarki **nie** wgrywasz na gogle (v0.5.3 wgrywa własną, identyczną). zig nie nadaje się do tej kompilacji: nie ma
 bibliotek Androida (bionic).
+
+## Dodatek 3: co wiadomo publicznie o Visorze (sprawdzone 14.12.2026)
+
+- Obsługiwany jest tylko DJI Goggles 3 z firmware 01.00.1600: <https://oscarliang.com/dji-goggles-3-visor-analog-hack/>.
+- Visor nie ujawnia, jakie pliki zmienia; instalacja przetrwa restart („Changes a DJI file: not disclosed”,
+  „Survives a reboot: yes”): <https://www.fpvknowitall.com/dji-goggles-3-analog-mods-info-brief/>. Regulamin:
+  „Visor modifies the software environment of your goggles”: <https://visor.technology/terms/>.
+- „Jeden mod naraz”: „Several of them hook the same parts of the goggles. Fully uninstall one before you try
+  another.” (FPV Know-It-All, jak wyżej).
+- Jeden użytkownik forum: Visor blokuje root ADB innym narzędziom, nie działa obok innych modów, blokuje DJI
+  Assistant 2 do czasu deinstalacji; limit ok. 4 deinstalacji (niepotwierdzone przez Visor):
+  <https://intofpv.com/t-dji-goggles-3-on-analog?page=2>, <https://intofpv.com/t-dji-goggles-3-on-analog?page=3>.
+- Menu Visora: górny joystick w lewo, w stronę soczewek; pluginy można włączać i wyłączać osobno:
+  <https://blog.unmanned.tech/dji-goggles-3-visor-mod-osd-usb/>.
+- Deinstalacja: strona Visora, Device Management → Remove; ponowna instalacja może wymagać zgody:
+  <https://visor.technology/>.
+- Nieznane publicznie: ścieżki plików Visora, czy wyłączony plugin zostaje wyłączony po restarcie, czy powrót do O4
+  zatrzymuje procesy Visora. Dlatego odczyty w części 0.
+- Po deinstalacji tinkerglass może zostać `/vendor/tinkerglass` (tinkerglass #153):
+  <https://github.com/tinkerglass-org/tinkerglass/issues/153>. Ma to znaczenie, jeżeli Visor przy ponownej instalacji
+  sprawdza, czy gogle są „czyste”.
