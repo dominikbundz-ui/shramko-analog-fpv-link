@@ -70,6 +70,12 @@ oraz Git Bash (do skryptu kontrolnego i do testu A).
 
 ### 0.1 Komputer [PC] [RADIO: nie] [ZAPIS: nie]
 
+> **Najprościej:** po przygotowaniu komputera (punkty 1–4 niżej) całą część 0 robi jeden skrypt. W Git Bash:
+> `bash ~/shramko-analog-fpv-link/tools/pilots/part0_1600.sh <folder v0.5.3 z analog_menu.ps1>`. Skrypt sprawdza sumy
+> wydania, uruchamia tylko `status` i odczyty, sam prosi o kroki na goglach (wtyczka włączona, wyłączona, restart),
+> zapisuje Twoje odpowiedzi i pakuje wszystko do jednego pliku `.tar`, który nam wysyłasz. `try`, `end` ani `remove`
+> nie uruchamia nigdy.
+
 1. Pobierz release **v0.5.3-alpha** (`analog-v0.5.3-alpha.zip`, 1 739 079 bajtów). Zanim rozpakujesz, sprawdź w
    PowerShell `Get-FileHash .\analog-v0.5.3-alpha.zip -Algorithm SHA256`: ma wyjść
    `353F5C73F99653DB5BE635D791ED8F4F549773292365F5A72927BEA47F419ECC`. Inny wynik: nie rozpakowuj, napisz nam. Potem rozpakuj. W katalogu `v0.5.3` są `analog_menu.ps1`, `analog_menu.sh`,
