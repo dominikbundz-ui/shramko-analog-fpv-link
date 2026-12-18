@@ -27,6 +27,20 @@
 #define CVBS_LF_AFTER_GAP  0x2u  /* first lines after a stream gap */
 #define CVBS_LF_NOISY      0x4u  /* FM clicks or a bad sync in this line: caller may keep the older row instead */
 
+/* Line callback.
+ * field: 0 = the field whose vertical sync (first broad pulse) starts in phase with H, at the start of a line
+ *            (NTSC field 1, PAL field 1);
+ *        1 = the field whose vertical sync starts at mid-line (NTSC field 2, PAL field 2).
+ *   Field 1 row r starts half a field line later after its own vertical sync than field 0 row r, so on the screen it
+ *   lies one frame line LOWER: in the interleaved frame, field 0 row r is frame line 2r and field 1 row r is frame
+ *   line 2r + 1 (field 0 is the top field). A consumer that names its fields EVEN/ODD (sdr_rows_shm.h) must map by
+ *   this definition, not by the number.
+ * row:   0 .. 239 (NTSC) / 0 .. 287 (PAL), the active line within its field. In standard line numbers (NTSC line 4 and
+ *        PAL line 1 start the first broad pulse of field 0): NTSC rows 0..239 are lines 21..260 (field 0) and 284..523
+ *        (field 1); PAL rows 0..287 are lines 23..310 and 336..623.
+ * luma:  CVBS_STREAM_W pixels, valid only during the call.
+ * sync_index: the sample_index (same counter as cvbs_stream_feed) of this line's falling H sync edge, rounded.
+ * flags: CVBS_LF_* above. */
 typedef void (*cvbs_line_fn)(void *ctx, int row, int field, const uint8_t *luma, uint64_t sync_index, uint32_t flags);
 
 typedef struct cvbs_stream cvbs_stream_t;   /* defined in cvbs_stream_impl.h by the implementer, fixed size */
@@ -37,13 +51,43 @@ void cvbs_stream_init(cvbs_stream_t *st, uint32_t fs_hz, cvbs_line_fn cb, void *
 void cvbs_stream_feed(cvbs_stream_t *st, const int8_t *ph, uint32_t n, uint64_t sample_index);
 void cvbs_stream_lane_switch(cvbs_stream_t *st);
 
-/* counters for logs and tests */
+/* counters for logs and tests.
+ * samples: NOT a count of samples fed; it is the sample_index the decoder expects next (index of the last sample fed
+ *          + 1), 0 before the first feed. It equals the count only for a stream that started at index 0 with no gap.
+ * gaps:    sample_index jumps (forward gaps and restarts). A backwards jump, or a forward jump longer than 2 frames
+ *          (CVS_RESTART_FRAMES), restarts acquisition (H, V and levels measured again, at O(1) cost). */
 typedef struct {
     uint64_t samples, lines_out, fields, vsync_seen, vsync_missed_flywheel, gaps, lines_noisy;
     uint32_t locked;          /* 1 = H and V locked */
     uint32_t is_pal;
     float    line_samples;    /* measured samples per line */
+    /* round 4 (drone window 1), appended: callers must be rebuilt */
+    float    line_samples_mean;  /* slow mean of the PLL's L over confident lines since the last H lock (fs / it =
+                                    line rate: 15625 PAL, 15734 NTSC) */
+    uint64_t hlocks;          /* H (re)locks */
+    uint64_t vdrop;           /* re-locks out of line phase with the projection: V phase dropped */
+    uint64_t vrelocks;        /* V phase changed while V was locked (a V that disagreed was adopted) */
+    uint64_t std_switches;    /* PAL/NTSC switched from the tracked line length */
+    uint64_t unplaced;        /* lines decoded while V was unlocked (not delivered) */
+    /* round 5 (A1, honest counters), appended: callers must be rebuilt. fields / lines_out count the field clock and
+       every delivered row; these count only what carried picture:
+       - a locked field is a field (V locked, one field index) in which >= CVS_LOCKED_FIELD_H (20) decoded lines had
+         their own measured H edge (fresh, not coasted on the flywheel); counted when the 20th such line arrives;
+       - a flywheel line is a decoded line (H tracking) whose H edge was not found, so it was placed on the PLL
+         prediction (lines skipped across record holes are not decoded and not counted);
+       - a locked row is an active row delivered by the callback inside a locked field (lines_out counts all rows;
+         PAL full picture = 14400 rows/s). */
+    uint64_t locked_fields;
+    uint64_t flywheel_lines;
+    uint64_t locked_rows;
+    /* round 7 (lane D), appended: relevels = slicer re-taken after a level jump (CVS_R7_RELEVEL); vfalse = disagreeing
+       V runs rejected by the pattern rule (CVS_R7_VPAT); hlost = H losses (16 or 48 missing edges), hlost_gap = of
+       them the ones whose miss run began within 3 lines after a hole; acq_lines = line periods spent re-acquiring H
+       (from each loss to the next lock) */
+    uint64_t relevels, vfalse, hlost, hlost_gap, acq_lines;
 } cvbs_stream_stats_t;
+#define CVBS_STATS_HAS_R7 1
+#define CVBS_STATS_HAS_LOCKED_FIELDS 1   /* daemon_stream.h prints dec_locked_fields from stats.locked_fields */
 void cvbs_stream_get_stats(const cvbs_stream_t *st, cvbs_stream_stats_t *out);
 
 #endif
