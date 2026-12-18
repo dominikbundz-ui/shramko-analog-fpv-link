@@ -72,7 +72,7 @@ firmware, not ours: on that unit the 1600-ONLY items are the *verified* path, an
 | 5 | Antenna mask bits R0 R1 A2 A3 map to the crossed pair / left / right fold-outs; headband switch at pins `0x5200c818` bits 0-1, about 1 us (`README.md` "Reception HUD", "The headband's antennas") | "covered by hand, 2026-12-13": one test, no data in the repo. | **UNVERIFIED** by us. |
 
 Also open on our side: [FEASIBILITY.md](../FEASIBILITY.md) records early recon on "fw 01.00.1600, build 32055",
-while [KNOWLEDGE.md](../KNOWLEDGE.md) and the release are on 01.00.1400, and Tinkerglass accepts only UI build 38460.
+but build 32055 is 01.00.1400 (draft PR #4); Tinkerglass accepts only UI build 38460 (01.00.1600).
 Which firmware a given test unit runs must be read from the unit before any port is tried on it.
 
 ## Suggested order
@@ -80,6 +80,6 @@ Which firmware a given test unit runs must be read from the unit before any port
 1. Offline, no goggles: sync flywheel (#3) with lost-line hold, phase-impulse click filter and steady black (#4), on our
    recordings, against today's decoder. These are the PORT items.
 2. Colour (#1) inside PR #2's decoder, with their colour killer.
-3. On the owner's 01.00.1600 unit, read-only: the UI build number and the SHA-256 of `/vendor/modem_firmware/sparrow2/*`, compared with the hashes recorded in [recon/sparrow2-strings-scan.md](../recon/sparrow2-strings-scan.md). Which firmware those come from is unclear: [FEASIBILITY.md](../FEASIBILITY.md) puts the same image pull (tests GGL-P2/P3) on 01.00.1600 build 32055, while our hook work is on 01.00.1400. If they are 1600 hashes and match the owner's unit, the radio images are confirmed for that unit and the 1400 side still needs its own read. The answer decides whether #2, #5 and #6 are tied to 1600 and whether our v0.3.1 runs there unchanged.
+3. On the owner's 01.00.1600 unit, read-only: the UI build number and the SHA-256 of `/vendor/modem_firmware/sparrow2/*`, compared with the hashes recorded in [recon/sparrow2-strings-scan.md](../recon/sparrow2-strings-scan.md). [FEASIBILITY.md](../FEASIBILITY.md) labels that pull (tests GGL-P2/P3) "fw 01.00.1600, build 32055", but build 32055 is 01.00.1400 and 38460 is 01.00.1600 (the companion survey `docs/port/FW-1400-1600-HOOKS.md`, draft PR #4), so those are most likely 1400 hashes. Note that Tinkerglass always stages the `za530_pro` image set, whose hook addresses equal our 1400 hook's (same survey): the image set, not the goggles build, is what the radio-side constants are keyed to. The answer decides whether #2, #5 and #6 are tied to 1600 and whether our v0.3.1 runs there unchanged.
 4. Fast-gain controller (#5) on the host harness, replacing the step-down-only rule.
 5. Beam chasing, only with a written backup and restore of the PLL register.
