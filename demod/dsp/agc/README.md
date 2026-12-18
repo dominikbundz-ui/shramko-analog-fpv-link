@@ -158,9 +158,10 @@ of requests (2 to 4): **the speed of this loop is the speed of the write path.**
    needs a header change or a side channel. Not done here.
 2. **A timed write.** The time of `rx_gain.py set N` (or of the 7 live SPI writes alone, without the LUT patch) has to
    be measured; below ~10 ms the loop behaves as upstream's, at 300 ms and more a close-by switch-on clips for that long.
-3. **Upstream measurements not repeated on our firmware (01.00.1400):** that a signal limited in the chip peaks at 1600
-   or more (FG_TOP sits under it), and that a gain change costs no picture. Both were measured by tinkerglass on
-   2026-12-12 on their goggles; until we measure them they are assumptions.
+3. **Upstream measurements not repeated by us:** that a signal limited in the chip peaks at 1600 or more (FG_TOP sits
+   under it), and that a gain change costs no picture. Both were measured by tinkerglass on 2026-12-12 on their goggles,
+   which run firmware 01.00.1600 only. That is the same firmware as the owner's goggles, but our own write path
+   (`rx_gain.py`) is verified on 01.00.1400 only, so until we measure them with it they are assumptions.
 
 ## Files
 
