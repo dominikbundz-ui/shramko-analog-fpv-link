@@ -93,7 +93,8 @@ Our phase-noise check (one clean antenna, the others with Wiener phase noise σ 
   the radio has four receivers (six antennas, two behind switches) and that the dump engine writes 8-bit I/Q of all
   four for a mask of three or four antennas; measured on firmware 01.00.1600. DJI's spec page
   (<https://www.dji.com/goggles-3/specs>) does not state the antenna or receiver count. Our hook and all our captures
-  are two-lane and on firmware 01.00.1400. **Unverified here.**
+  are two-lane and on firmware 01.00.1400. **Unverified here.** The owner's Goggles 3 run 01.00.1600 (2026-12-18), the
+  firmware tinkerglass measured on, so a four-antenna capture on that unit is the way to check both claims.
 - **Cost.** Tinkerglass's comment in `mrc4.c` says an earlier version with 16-bit weights and a 32-bit sum took 18 ns a
   sample on the goggles (2026-12-10), and that the 8-bit weights used now let the NEON multiply-accumulates take 8
   samples an instruction; they give no number for the current version and we have measured neither. At 15.36 MS/s the budget is 65 ns a sample on one
