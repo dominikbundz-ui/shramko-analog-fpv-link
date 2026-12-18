@@ -9,6 +9,8 @@
  * env (same meaning as in test_cvbs_snap.c):
  *   LANE=0|1|mrc|div   which lane of a pair file, or both combined (default 0)
  *   FS_AUTO=1          let the decoder detect the sample rate (default: hint 15.36 MS/s)
+ *   OPTS=n             cvbs_snap_t.opts, the optional filters: 1 phase impulses, 2 channel filter,
+ *                      4 steady black, summed (default 0)
  * The printed line has the same fields as test_cvbs_snap, so results can be compared.
  *
  * build (from the repository root):
@@ -26,6 +28,8 @@ int main(int argc, char **argv)
 {
     if (argc < 4) { fprintf(stderr, "usage: %s out.pgm file.iq single|pair ...\n", argv[0]); return 1; }
     cvbs_snap_init(&g_st);
+    const char *op = getenv("OPTS");
+    g_st.opts = op ? (uint32_t)strtoul(op, NULL, 0) : 0u;
     const char *ln = getenv("LANE");
     uint32_t lane = !ln ? 0u : (ln[0] == 'm' ? CVBS_SNAP_LANE_MRC : ln[0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(ln));
     uint32_t fs_hint = getenv("FS_AUTO") ? 0u : 15360000u;
@@ -38,10 +42,11 @@ int main(int argc, char **argv)
         uint32_t steps = (uint32_t)(nb / (2u * stride));
         int lines = cvbs_snap_decode_i16(&g_st, g_buf, steps, stride, stride == 4u ? lane : 0u, fs_hint);
         printf("%s: %zu B steps=%u stride=%u  fs=%u L=%.2f H=%u EQ=%u BR=%u vref=%d clicks=%u/1000 lines=%d rej=%u "
-               "wa=%u qa=%.4f qb=%.4f fr=%d  tip=%.3f blank=%.3f\n",
+               "wa=%u qa=%.4f qb=%.4f fr=%d  tip=%.3f blank=%.3f%s\n",
                argv[a], nb, steps, stride, g_st.fs, g_st.line_samples, g_st.n_h, g_st.n_eq, g_st.n_broad,
                g_st.vref, g_st.clicks_pm, lines, g_st.lines_rejected, g_st.lane_a_weight_pm, (double)g_st.lane_q_a,
-               (double)g_st.lane_q_b, (int)g_st.ln_frac_x1000, g_st.tip, g_st.blank);
+               (double)g_st.lane_q_b, (int)g_st.ln_frac_x1000, g_st.tip, g_st.blank, g_st.opts ? " opts" : "");
+        if (g_st.opts) printf("  opts=%u impulses=%u/1000\n", g_st.opts, g_st.impulses_pm);
     }
     int filled = 0;
     for (int r = 0; r < g_st.out_h; r++) if (g_st.row_seq[r]) filled++;
