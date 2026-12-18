@@ -174,6 +174,14 @@ struct cvbs_stream {
     int      acc_n;                  /* CVS_AAMP: gated lines in acc_amp, up to CVS_AAMP_SEED (0 = not seeded) */
     int      acc_gap;                /* CVS_AAMP: lines since the last gated burst, up to CVS_AAMP_GAP */
 #endif
+#if (CVS_BURST_PAIR + 0)
+    /* CVS_BURST_PAIR (2026-12-18, after tinkerglass-mod-analog view/fm_cvbs_demod.c, MIT, LAP87/OpenDJI): the colour
+       killer by agreement of consecutive lines' bursts; see colour_burst */
+    float    bp_c, bp_s;             /* last line's burst phasor, absolute subcarrier frame */
+    uint64_t bp_fe;                  /* its H edge (internal sample index) */
+    int32_t  bp_valid, bp_vote;      /* last phasor usable; votes for colour, 0 .. CVS_BP_VOTE_MAX */
+    float    bp_amp;                 /* EMA of the accepted bursts' amplitude (span units), for ACC in mode 2 */
+#endif
     uint64_t s_colour_rows;          /* rows delivered with uv_on = 1 */
     uint8_t  uv[CVBS_STREAM_W];
     float    cx[CVS_SPAN_MAX + 8];   /* raw samples of the active span */

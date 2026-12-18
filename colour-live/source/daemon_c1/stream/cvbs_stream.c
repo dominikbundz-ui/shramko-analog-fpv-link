@@ -869,6 +869,21 @@ static void render(cvbs_stream_t *st, double e, float lb, float sh)
 #define CVS_D2_CHROMA_GAIN 1.77f  /* = 1 / 0.565, the measured D2 (<10 MS/s) chroma deficit vs the 15.36 full rate; brings
                                      the D2 saturation back to the full-rate reference. Empirical, like CVS_UV_GAIN. */
 #endif
+#ifndef CVS_BURST_PAIR
+#define CVS_BURST_PAIR 0     /* 2026-12-18 colour killer A/B (docs/reports/20-colour/burst-pair-killer.md). 0 = AnalG3N's
+                                (|pll| / mean|c| coherence with hysteresis, soft c_sat ramp), byte-identical default.
+                                1 = tinkerglass-mod-analog's (view/fm_cvbs_demod.c @ 8f1d34b, MIT, LAP87/OpenDJI): the
+                                bursts of two consecutive lines, in the free-running subcarrier frame, must agree
+                                (|A + A'|^2 / 2(|A|^2 + |A'|^2) >= CVS_BP_COH) and be 0.2x .. 2x nominal for
+                                CVS_BP_VOTES lines in a row (+1 / -2 votes) before a line is colour. Phase reference
+                                and ACC stay the PLL's. 2 = as 1, and also tinkerglass's reference (the two-line mean,
+                                no IIR) and ACC (EMA 1/8 of the accepted bursts' amplitude), no soft ramp. */
+#endif
+#define CVS_BP_NOM      0.2f   /* nominal burst peak / blanking-to-white span: 20 / 100 IRE */
+#define CVS_BP_MIN_REL  0.2f
+#define CVS_BP_COH      0.8f
+#define CVS_BP_VOTES    3
+#define CVS_BP_VOTE_MAX 8
 static inline float cvs_sqrtf(float x)
 {
     if (x <= 0.0f) return 0.0f;
@@ -1010,6 +1025,37 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     float c_re = (2.0f * acc_c) / (float)cn;
     float c_im = (-2.0f * acc_s) / (float)cn;
     float amp = cvs_sqrtf(c_re * c_re + c_im * c_im);
+#if (CVS_BURST_PAIR + 0)
+    /* tinkerglass's killer: this burst and the last line's, in the same absolute subcarrier frame (NTSC: 227.5 cycles
+       a line, so a real burst keeps its phase from line to line; noise does not) */
+    int bp_accept = 0;
+    float bp_mr = c_re, bp_mi = c_im;
+    {
+        const double dl = (double)(fe - st->bp_fe);
+        const int have_prev = st->bp_valid && fe > st->bp_fe && dl > 0.9 * st->Ln_ntsc && dl < 1.1 * st->Ln_ntsc;
+        const float a2 = c_re * c_re + c_im * c_im;
+        float coh = 0.0f;
+        if (have_prev) {
+            bp_mr += st->bp_c;
+            bp_mi += st->bp_s;
+            coh = (bp_mr * bp_mr + bp_mi * bp_mi) /
+                  (2.0f * (a2 + st->bp_c * st->bp_c + st->bp_s * st->bp_s) + 1e-20f);
+            const int plausible = a2 > CVS_BP_MIN_REL * CVS_BP_MIN_REL * CVS_BP_NOM * CVS_BP_NOM &&
+                                  a2 < 4.0f * CVS_BP_NOM * CVS_BP_NOM;
+            const int v = st->bp_vote;
+            st->bp_vote = (plausible && coh >= CVS_BP_COH) ? (v < CVS_BP_VOTE_MAX ? v + 1 : v) : (v > 2 ? v - 2 : 0);
+            bp_accept = plausible && st->bp_vote >= CVS_BP_VOTES;
+            if (bp_accept) {
+                if (st->bp_amp <= 0.0f) st->bp_amp = amp;
+                else st->bp_amp += 0.125f * (amp - st->bp_amp);
+            }
+        }
+        st->bp_c = c_re;
+        st->bp_s = c_im;
+        st->bp_fe = fe;
+        st->bp_valid = 1;
+    }
+#endif
     if (amp > 0.022f && amp < 0.65f) {
         /* flat-top / whole-window ratio for ACC only, coherent: E[Re(f c*)] / E[|c|^2]. On a real burst it is the
            envelope loss of the whole window (s8_1 / s8_6: 1.14); on noise alone it is 1 (f is part of c), so the PLL,
@@ -1081,6 +1127,29 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     /* no gated burst for CVS_AAMP_GAP lines (longer than a V interval): the level may have changed (camera or VTX
        power cycle, another VTX), so the next gated lines seed it again instead of a slow IIR re-lock */
     if (st->acc_gap < CVS_AAMP_GAP) { if (++st->acc_gap == CVS_AAMP_GAP) st->acc_n = 0; }
+#endif
+#if (CVS_BURST_PAIR + 0)
+    if (!st->c_init) return;
+    st->c_active = bp_accept;
+    if (bp_accept && gate && st->misses <= 2) {
+#if (CVS_BURST_PAIR + 0) >= 2
+        /* the two-line mean is the reference; the burst is on -U */
+        const float mn = cvs_sqrtf(bp_mr * bp_mr + bp_mi * bp_mi);
+        if (mn < 1e-6f) return;
+        st->ref_c = -bp_mr / mn;
+        st->ref_s = -bp_mi / mn;
+        st->c_sat = 1.0f;
+#else
+        const float pll_amp = cvs_sqrtf(st->pll_c * st->pll_c + st->pll_s * st->pll_s);
+        if (pll_amp < 1e-5f) return;
+        st->ref_c = -st->pll_c / pll_amp;
+        st->ref_s = -st->pll_s / pll_amp;
+        float sat = (pll_amp - 0.015f) / 0.024f;      /* AnalG3N's soft ramp, as mode 0 */
+        st->c_sat = sat > 1.0f ? 1.0f : sat < 0.0f ? 0.0f : sat;
+#endif
+        if (st->c_sat > 0.05f) st->c_use = 1;
+    }
+    return;
 #endif
     if (!st->c_init) return;
     float pll_amp = cvs_sqrtf(st->pll_c * st->pll_c + st->pll_s * st->pll_s);
@@ -1159,6 +1228,9 @@ static void colour_render(cvbs_stream_t *st, double e)
     if (shp > 1.6f) shp = 1.6f;
 #if CVS_AAMP
     if ((st->r7 & CVS_R7_AAMP) && st->acc_n > 0) pll_amp_now = st->acc_amp;   /* CVS_AAMP: the projected burst amplitude; not seeded yet: the PLL's */
+#endif
+#if (CVS_BURST_PAIR + 0) >= 2
+    pll_amp_now = st->bp_amp;                         /* tinkerglass's ACC: EMA of the accepted bursts */
 #endif
     acc_mul = (pll_amp_now > 0.025f) ? (0.15f / (pll_amp_now * shp)) : 1.0f;
     /* colour lane 12.12: floor 0.85 -> CVS_ACC_MIN. Our burst on a standard 20 IRE synthetic signal reads 0.188 here,

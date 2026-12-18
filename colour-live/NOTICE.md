@@ -17,5 +17,11 @@ It contains code under GPL-3.0-or-later (AnalG3N), combined with ours under AGPL
   drift tracking, colour killer, ACC, chroma demodulation, BT.601) is ported from `sdr/fm_cvbs_demod.c` at v9.1, commit
   `2365b05`; every ported block carries the line `Ported from AnalG3N v9.1 sdr/fm_cvbs_demod.c (c) AnalG3N contributors
   (yi5), GPL-3.0-or-later`. Licence text: `LICENSES/AnalG3N-GPL-3.0.txt` (their `LICENSE`).
+- tinkerglass-mod-analog, https://github.com/tinkerglass-org/tinkerglass-mod-analog: the colour killer of
+  `CVS_BURST_PAIR` 1 / 2 in `source/daemon_c1/stream/cvbs_stream.c` (burst agreement of consecutive lines, votes, the
+  two-line reference, the ACC EMA) is re-implemented after `view/fm_cvbs_demod.c` at commit
+  `8f1d34b22454f5da540c87a46fb7d7d121500d7b`, a file marked MIT, Copyright (c) 2026 LAP87 and contributors (OpenDJI
+  `sdr/`); same licence text as `LICENSES/OpenDJI-MIT.txt`. No file copied. See
+  `docs/reports/20-colour/burst-pair-killer.md`.
 - OpenDJI, https://github.com/LAP87/OpenDJI: MIT License, Copyright (c) 2026 LAP87 (`LICENSES/OpenDJI-MIT.txt`).
 - natartos, https://github.com/grom-labs/natartos: Copyright (c) 2026 grom-labs, AGPL-3.0 (`LICENSES/natartos-NOTICE.txt`).
