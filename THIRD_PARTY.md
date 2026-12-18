@@ -38,6 +38,16 @@ Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI
 re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
 credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
 
+## tinkerglass: the fast gain loop (issue #33)
+
+[tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) (AGPL-3.0-or-later, Copyright (c)
+2026 Zuim; based on toolya, "toolya — https://toolya.dev", and natartos, Copyright (c) 2026 grom-labs), commit
+`8f1d34b`: [`demod/dsp/agc/fastgain.h`](demod/dsp/agc/fastgain.h) is adapted from `view/fastgain.h` and
+[`demod/dsp/agc/test_fastgain.c`](demod/dsp/agc/test_fastgain.c) follows the structure of `test/fastgain_test.c`.
+The thresholds and times are theirs, unchanged; the gain axis, the learned up-step guard and the pending/failed-write
+handling are ours (see the file header). Their NOTICE, with the section 7(b) attribution term of toolya, is kept
+unchanged as [`demod/dsp/agc/NOTICE.tinkerglass`](demod/dsp/agc/NOTICE.tinkerglass) and goes with these files.
+
 ## Prior art studied for the latency work (2026-12-08)
 
 The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/latency/PRIOR-ART.md) §7. In short:
