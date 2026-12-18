@@ -1,6 +1,7 @@
 # Third-party projects
 
-No third-party source tree is vendored into this repo. The one piece of third-party code we carry is
+No third-party source tree is vendored into this repo. Ported third-party files are listed below with their pinned
+commit (for example `demod/dsp/mrc4/`, from tinkerglass). One more piece of third-party code we carry is
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
 against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
 (AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
@@ -37,6 +38,15 @@ Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI
 `demod/dsp/chroma/chroma.py` (`phase_ref_robust`, `acc_gain`) and `demod/cvbs_snap/tools/despiker_trial.py`
 re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
 credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
+
+[tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) (AGPL-3.0-or-later, Copyright (c)
+2026 Zuim, based on grom-labs' toolya and natartos), commit `8f1d34b22454f5da540c87a46fb7d7d121500d7b`:
+`demod/dsp/mrc4/mrc4.{c,h}` and `test_mrc4.c` are its `view/mrc4.{c,h}` and `test/mrc4_test.c` with only the includes changed
+and a provenance comment added (issue #34). Their NOTICE, which carries toolya's section 7(b) attribution terms ("toolya — https://toolya.dev"
+and the NOTICE file must be preserved), is kept verbatim as
+[`demod/dsp/mrc4/NOTICE.tinkerglass`](demod/dsp/mrc4/NOTICE.tinkerglass). `demod/dsp/mrc4/iqp_phase.h` is a subset of
+their `view/iq_pack.h`, which is OpenDJI's (MIT, Copyright (c) 2026 LAP87); the MIT licence text is kept verbatim as
+[`demod/dsp/mrc4/LICENSE.OpenDJI`](demod/dsp/mrc4/LICENSE.OpenDJI) (tinkerglass's `view/LICENSE.OpenDJI`).
 
 ## Prior art studied for the latency work (2026-12-08)
 
