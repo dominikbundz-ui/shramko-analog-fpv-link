@@ -6,6 +6,7 @@ PC-only tools for the chroma stage of the live colour decoder (`colour-live/`, P
 |---|---|
 | `colour_kernel.c/.h` | The per-row chroma render on its own, in four variants: `ref` (the arithmetic of PR #93), `half` (PR #114, `CVS_HALF_CHROMA 1`), `fast` (the restructured version; NEON on aarch64 with `-DCK_NEON`) and `truth` (the same filter in double precision, used as the yardstick). |
 | `bench.c` | Synthetic 75 % NTSC bars into the kernel variants: bytes off the double-precision truth, hue per bar, ns per row; `--one V` renders a single row (for instruction traces). Exit code 1 if `fast` is off the truth in more than 1 % of the Cb,Cr bytes, or anywhere by more than 1 code. |
+| `burst_ab.c` | A/B of the colour killer (`CVS_BURST_PAIR` 0 = AnalG3N's, 1 / 2 = tinkerglass's burst agreement of consecutive lines) on synthetic NTSC with weak bursts and noise, or on `demod/data/s8_*.iq`; colour-row share, hue error, reference jitter. Report: `docs/reports/20-colour/burst-pair-killer.md`. |
 | `live_check.c` | Drives the real decoder (`cvbs_stream.c` of PR #93, with or without `-DCVS_NEON=1`) with a full interlaced NTSC signal (equalising and broad pulses, 20 IRE burst, 75 % bars, VTX crystal off by `--ppm`, optional noise) and dumps the Cb,Cr bytes of every delivered row, so two builds can be compared byte for byte. |
 
 ## Build and run
