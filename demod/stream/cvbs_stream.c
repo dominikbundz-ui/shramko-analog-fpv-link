@@ -9,6 +9,12 @@
  *     processEOLClassic; field rhythm and "accept a new rhythm after disagreements": kepyur FieldRhythm (idea only);
  *   - level slicer from a histogram, TBC-style clamp, per-line click gate, 8 MHz boxcar, half-subcarrier notch and
  *     the field-parity rule: our own cvbs_snap.c, restructured for a stream.
+ * TGFLY (decoder bit CVS_R7_TGFLY: tg_clamp, tg_edge, the TGFLY branch of v_event): the line and field flywheel of
+ * tinkerglass-mod-analog, commit 8f1d34b8 (view/fm_cvbs_demod.c: h_window, p_clamp, sync_event, h_relock,
+ * field_sync; SYNC.md; flywheel commits 72ff6b3, 83d0363), adapted to this decoder's per-line edge search: the
+ * constants and rules are theirs, the code is restructured. That file is under the MIT licence,
+ * Copyright (c) 2026 LAP87 and contributors; its notice is in LICENSE.fm_cvbs_demod-MIT.txt next to this file.
+ * The rest of tinkerglass is AGPL-3.0-or-later (NOTICE: tinkerglass, Copyright (c) 2026 Zuim); see THIRD_PARTY.md.
  *
  * Pipeline per sample (hot loop): click clamp (|code| > 2.6 rad holds the previous value), then prefix sums of the
  * clamped code and of the click flags into a ring. Every window mean below (sync boxcar, tip, porch, V half-lines,
@@ -71,6 +77,33 @@
 #endif
 #ifndef CVS_PLL_B2
 #define CVS_PLL_B2 0.01      /* 0.02 measured: t_a0c B 0.40 only (-5 %) */
+#endif
+
+/* TGFLY constants: tinkerglass-mod-analog 8f1d34b view/fm_cvbs_demod.c (CVBS_H_WIN_US, CVBS_H_ALPHA, CVBS_H_BETA,
+   CVBS_H_CAND, CVBS_H_GAP, CVBS_H_PPM, CVBS_H_LOST, CVBS_V_CAND), same values */
+#ifndef CVS_TG_WIN_US
+#define CVS_TG_WIN_US 1.0    /* window either side of the predicted line start, us */
+#endif
+#ifndef CVS_TG_ALPHA
+#define CVS_TG_ALPHA  0.15   /* share of a line sync's timing error taken into the line start */
+#endif
+#ifndef CVS_TG_BETA
+#define CVS_TG_BETA   0.01   /* ... and into the line period (falls with the lines since the lock, floor 1/16) */
+#endif
+#ifndef CVS_TG_CAND
+#define CVS_TG_CAND   6      /* sync-wide pulses that agree on another line phase before it is taken */
+#endif
+#ifndef CVS_TG_GAP
+#define CVS_TG_GAP    3      /* ... with at most this many lines from one to the next */
+#endif
+#ifndef CVS_TG_PPM
+#define CVS_TG_PPM    250.0  /* the line period never strays further from the nearer standard's */
+#endif
+#ifndef CVS_TG_LOST
+#define CVS_TG_LOST   2000   /* lines in a row with hardly a sync in the window (0.13 s) before the lock is given up */
+#endif
+#ifndef CVS_TG_VCAND
+#define CVS_TG_VCAND  3      /* field syncs in a row at another phase before it is taken (one fewer when tg_q > 0.8) */
 #endif
 
 uint64_t (*cvbs_stream_clock_ns)(void) = 0;
@@ -373,6 +406,9 @@ static void sched_edge(cvbs_stream_t *st)
        (GAPW: the first edge after a hole searches +-CVS_GAPW_R L, so it waits for that much data) */
     const double R = ((st->r7 & CVS_R7_GAPW) && st->after_gap == 3) ? CVS_GAPW_R * st->L : st->R;
     double last = st->E + R + 1.5 * st->us + 1.0;
+    /* TGFLY: the candidate search covers the whole line (+-L/2) and measures each pulse's width (up to 7 us). The
+       line event (e_fit + tr, tr ~ the whole line) still comes later, so this costs no latency. */
+    if ((st->r7 & CVS_R7_TGFLY) && !(R > st->R)) last = st->E + 0.5 * st->L + 8.5 * st->us + 1.0;
     st->ev_kind = EV_EDGE;
     st->ev_at = (uint64_t)(ifl(last) + (int64_t)(st->W - st->hb) + 2);
 }
@@ -382,8 +418,22 @@ static int pal_of_L(const cvbs_stream_t *st, double L)
     return dabs((double)st->fs_hz / L - 15625.0) < dabs((double)st->fs_hz / L - 15734.2657);
 }
 
+static double tg_clamp(const cvbs_stream_t *st, double L)
+{
+    /* tinkerglass p_clamp: within CVS_TG_PPM of the nearer standard's line period */
+    const double nom = pal_of_L(st, L) ? st->Ln_pal : st->Ln_ntsc, e = nom * CVS_TG_PPM * 1.0e-6;
+    return L < nom - e ? nom - e : (L > nom + e ? nom + e : L);
+}
+
 static void enter_track(cvbs_stream_t *st, double edge, double L)
 {
+    if (st->r7 & CVS_R7_TGFLY) {
+        L = tg_clamp(st, L);
+        st->tg_q = 1.0f;
+        st->tg_low = 0;
+        st->tg_lines = 0;
+        st->tg_cand = 0;
+    }
     int pal = pal_of_L(st, L), same = 0;
     int64_t n = 0;
     if (st->have_ref) {
@@ -446,11 +496,13 @@ static void enter_track(cvbs_stream_t *st, double edge, double L)
     st->s_hlocks++;
 }
 
-static void do_edge(cvbs_stream_t *st)
+/* the confirmed falling sync edge (the box sum still below the slicer 1.5 us later) nearest to `at`, searched over
+   (a, b]. wmin > 0: only pulses whose box sum stays below the slicer for wmin..wmax samples (sync-wide pulses), and
+   none within `excl` of E (TGFLY candidates). */
+static int edge_near(const cvbs_stream_t *st, double a, double b, double at, double wmin, double wmax, double excl,
+                     double *out)
 {
-    const int gw = (st->r7 & CVS_R7_GAPW) && st->after_gap == 3;   /* the first edge after a hole */
-    const double E = st->E, R = gw ? CVS_GAPW_R * st->L : st->R;
-    int64_t klo = ifl(E - R) + 1, khi = ifl(E + R) + 1;
+    int64_t klo = ifl(a) + 1, khi = ifl(b) + 1;
     int64_t kmin = (int64_t)(st->valid_from + (uint64_t)st->hb) + 1;
     if (klo < kmin) klo = kmin;
     const int32_t thrS = st->thrS;
@@ -462,13 +514,129 @@ static void do_edge(cvbs_stream_t *st)
         int32_t s = Sbox(st, (uint64_t)k);
         if (sp >= thrS && s < thrS) {
             double e = (double)(k - 1) + (double)(sp - thrS) / (double)(sp - s);
-            if (Sbox(st, (uint64_t)ifl(e + conf + 0.5)) < thrS) {
-                double d = dabs(e - E);
-                if (d < bd) { bd = d; best = e; found = 1; }
+            const double d = dabs(e - at);
+            if (d < bd && Sbox(st, (uint64_t)ifl(e + conf + 0.5)) < thrS) {
+                int ok = 1;
+                if (wmin > 0.0) {                 /* only for an edge nearer than the best so far */
+                    ok = dabs(e - st->E) > excl;
+                    int64_t j = ifl(e) + 1, jend = ifl(e + wmax) + 2;
+                    while (ok && j < jend && Sbox(st, (uint64_t)j) < thrS) j++;
+                    const double w = (double)j - e;
+                    ok = ok && w >= wmin && w <= wmax;
+                }
+                if (ok) { bd = d; best = e; found = 1; }
             }
         }
         sp = s;
     }
+    *out = best;
+    return found;
+}
+
+/* H lost: re-acquire from E; the line counter is re-projected from e_ref on re-lock */
+static void h_lose(cvbs_stream_t *st, double E)
+{
+    st->coast_conf = 0;
+    st->mode = MODE_SLICE;
+    st->acq_k = st->acq_k0 = (uint64_t)ifl(E);
+    if (st->acq_k < st->valid_from + (uint64_t)st->hb + 1u) st->acq_k = st->acq_k0 = st->valid_from + (uint64_t)st->hb + 1u;
+    st->sl_below = 0;
+    st->acq_run = 0;
+    st->acq_have_prev = 0;
+    st->vrun = 0;
+    st->gap_since_v = 1;              /* the time base was lost: the next V may set a new V phase */
+    hist_reset(st, st->acq_k);        /* the slicer level is measured again (rolling window) */
+}
+
+/* TGFLY: the line flywheel of tinkerglass-mod-analog (8f1d34b, view/fm_cvbs_demod.c sync_event / h_relock), on this
+   decoder's per-line edge event. Not used for the first edge after a hole with GAPW (that keeps do_edge's rule). */
+static void tg_edge(cvbs_stream_t *st)
+{
+    const double E = st->E, win = CVS_TG_WIN_US * st->us;
+    double best = 0.0;
+    int found = edge_near(st, E - st->R, E + st->R, E, 0.0, 0.0, 0.0, &best) && dabs(best - E) <= win;
+    if (found) {
+        const double err = best - E;
+        /* in noise a pulse lands in the window now and then: the loop follows only as far as the pulses keep coming
+           (tg_q, the share of recent lines that had one); pure noise lands there on some 30 % of lines, unevenly:
+           below half, nothing moves */
+        st->tg_q += (1.0f - st->tg_q) * (1.0f / 16.0f);
+        const double g = st->tg_q > 0.5f ? 2.0 * (double)st->tg_q - 1.0 : 0.0, q2 = g * g;
+        st->e_fit = E + CVS_TG_ALPHA * q2 * err;
+        /* the period is the camera's crystal: learnt fast after a lock, then over some hundred lines */
+        if (st->tg_lines < 1024) st->tg_lines++;
+        double b = CVS_TG_BETA * 32.0 / (double)(32 + st->tg_lines);
+        if (b < CVS_TG_BETA / 16.0) b = CVS_TG_BETA / 16.0;
+        st->L = tg_clamp(st, st->L + b * q2 * q2 * err);
+        st->misses = 0;
+        st->n_since = 1;
+        st->big_err = 0;
+        st->tg_cand = 0;
+        st->edge_small = dabs(err) <= 2.0;
+    } else {
+        /* missing: the line is drawn on the prediction, the phase kept */
+        st->e_fit = E;
+        st->edge_small = 0;
+        st->tg_q -= st->tg_q * (1.0f / 16.0f);
+        if (st->n_since < (1 << 20)) st->n_since++;
+        st->misses++;
+        st->s_edge_miss++;
+        /* a sync-wide pulse elsewhere in the line counts for another line phase; when enough in a row agree, that
+           phase is taken (a camera or transmitter restarted). Half a line off are the vertical interval's pulses:
+           those take three times as many. */
+        double c;
+        const double at = st->tg_cand > 0 ? E + (double)st->tg_cand_err : E;
+        if (edge_near(st, E - 0.5 * st->L, E + 0.5 * st->L, at, 3.5 * st->us, 6.5 * st->us, win, &c)) {
+            const double err = c - E;
+            if (st->tg_cand > 0 && st->ln_abs - st->tg_cand_ln <= CVS_TG_GAP && dabs(err - (double)st->tg_cand_err) <= win) {
+                st->tg_cand++;
+                st->tg_cand_err += 0.5f * ((float)err - st->tg_cand_err);
+            } else {
+                st->tg_cand = 1;
+                st->tg_cand_err = (float)err;
+            }
+            st->tg_cand_ln = st->ln_abs;
+            const double off = dabs(err) - 0.5 * st->L;
+            const int need = (off < 2.0 * win && off > -2.0 * win) ? 3 * CVS_TG_CAND : CVS_TG_CAND;
+            if (st->tg_cand >= need) {
+                st->e_fit = c;
+                found = 1;
+                st->tg_q = 1.0f;
+                st->tg_lines = 0;
+                st->tg_cand = 0;
+                st->misses = 0;
+                st->n_since = 1;
+                st->s_tg_rephase++;
+                /* the camera's timing restarted: its fields too; the next field sync sets the field phase */
+                st->v_locked = 0;
+                st->v_disagree = 0;
+                st->gap_since_v = 1;
+            }
+        }
+    }
+    /* locked, but hardly a sync where one is expected for a while: no signal, or a lock taken in noise. Acquiring
+       again costs nothing in the first case and is the only way out of the second. */
+    st->tg_low = st->tg_q < 0.4f ? st->tg_low + 1 : 0;
+    if (st->tg_low >= CVS_TG_LOST) {
+        st->s_tg_giveup++;
+        st->s_hlost++;
+        st->have_unlock = 1;
+        st->unlock_e = E;
+        h_lose(st, E);
+        return;
+    }
+    st->edge_found = found;
+    st->ev_kind = EV_LINE;
+    st->ev_at = (uint64_t)(ifl(st->e_fit) + st->tr);
+}
+
+static void do_edge(cvbs_stream_t *st)
+{
+    const int gw = (st->r7 & CVS_R7_GAPW) && st->after_gap == 3;   /* the first edge after a hole */
+    if ((st->r7 & CVS_R7_TGFLY) && !gw) { tg_edge(st); return; }
+    const double E = st->E, R = gw ? CVS_GAPW_R * st->L : st->R;
+    double best;
+    int found = edge_near(st, E - R, E + R, E, 0.0, 0.0, 0.0, &best);
     int near = 0;
     if (found && st->misses >= MISS_UNLOCK) {
         /* r7 COAST past 16 misses (only reachable with the bit set): a noise edge anywhere within +-R must neither
@@ -519,6 +687,7 @@ static void do_edge(cvbs_stream_t *st)
         st->n_since = 1;
         double lo = 0.97 * st->Lnom, hi = 1.03 * st->Lnom;
         st->L = L < lo ? lo : (L > hi ? hi : L);
+        if (st->r7 & CVS_R7_TGFLY) { st->L = tg_clamp(st, st->L); st->tg_cand = 0; }
         st->misses = 0;
         st->edge_small = dabs(err) <= 2.0;
     } else {
@@ -536,17 +705,7 @@ static void do_edge(cvbs_stream_t *st)
             st->unlock_e = E;
         }
         if (st->misses >= (((st->r7 & CVS_R7_COAST) && st->std_ok) ? 48 : MISS_UNLOCK)) {
-            st->coast_conf = 0;
-            /* lost H: re-acquire from here; the line counter is re-projected from e_ref on re-lock */
-            st->mode = MODE_SLICE;
-            st->acq_k = st->acq_k0 = (uint64_t)ifl(E);
-            if (st->acq_k < st->valid_from + (uint64_t)st->hb + 1u) st->acq_k = st->acq_k0 = st->valid_from + (uint64_t)st->hb + 1u;
-            st->sl_below = 0;
-            st->acq_run = 0;
-            st->acq_have_prev = 0;
-            st->vrun = 0;
-            st->gap_since_v = 1;              /* the time base was lost: the next V may set a new V phase */
-            hist_reset(st, st->acq_k);        /* the slicer level is measured again (rolling window) */
+            h_lose(st, E);                    /* lost H: re-acquire from here */
             return;
         }
     }
@@ -575,6 +734,18 @@ static void v_event(cvbs_stream_t *st, int64_t half_abs, int checked)
         st->v_disagree = 0;
     } else if (off == st->v_off) {
         st->v_disagree = 0;
+    } else if (st->r7 & CVS_R7_TGFLY) {
+        /* tinkerglass field_sync: a field sync at another phase is noise, or the camera's field phase moved: taken
+           after a loss of the line phase, or when CVS_TG_VCAND in a row agree on it (one fewer on a clean signal) */
+        (void)checked;
+        if (!st->gap_since_v) {
+            st->v_disagree = (st->v_disagree > 0 && off == st->v_pend_off) ? st->v_disagree + 1 : 1;
+            st->v_pend_off = off;
+            if (st->v_disagree < (st->tg_q > 0.8f ? CVS_TG_VCAND - 1 : CVS_TG_VCAND)) { st->s_tg_vreject++; return; }
+        }
+        st->v_off = off;
+        st->v_disagree = 0;
+        st->s_vrelocks++;
     } else if ((st->r7 & CVS_R7_VPAT) && !checked) {
         st->v_pend = 1;                                   /* r7: decided at the end of this broad run (v_half) */
         st->v_pend_half = half_abs;
@@ -686,7 +857,7 @@ static void std_check(cvbs_stream_t *st)
 
 static void do_line(cvbs_stream_t *st)
 {
-    if (st->misses >= MISS_UNLOCK) {
+    if (st->misses >= MISS_UNLOCK && !(st->r7 & CVS_R7_TGFLY)) {
         /* r7 COAST past 16 misses (H lost, coasting at the projected phase for a resume): the line period is
            counted, nothing is decoded and V detection is off (a broad run must be seen from its start after H
            resumes), as in MODE_SLICE without the COAST bit */
@@ -710,7 +881,13 @@ static void do_line(cvbs_stream_t *st)
     float sh = por - tip;
     int32_t clicks = wclk(st, fe, fe + (uint64_t)st->ce);
     int gate;
-    if (st->sg_valid) {
+    /* TGFLY: the slicer's level is learnt only from lines whose sync was found (tinkerglass SYNC.md), and only while
+       syncs come regularly (tg_q >= 0.5): in dead air a noise pulse lands in the window now and then, and levels
+       measured around it walked the slicer above blanking, where it then locked onto the front porch */
+    const int lv_ok = !(st->r7 & CVS_R7_TGFLY) || (st->edge_found && st->tg_q >= 0.5f);
+    if (!lv_ok) {
+        gate = 0;
+    } else if (st->sg_valid) {
         gate = sh > 0.6f * st->sync_glob && sh < 1.6f * st->sync_glob;
         if (gate && clicks <= LINE_CLICKS_MAX) st->sync_glob += (sh - st->sync_glob) * (1.0f / 32.0f);
     } else {

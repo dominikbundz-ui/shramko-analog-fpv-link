@@ -127,6 +127,14 @@ struct cvbs_stream {
     /* round 8 (lane D, clean mode; appended) */
     float    clp;                    /* R7_CLAMP / R7_CLAMPT: smoothed per-line blank level used by render */
     int32_t  clp_ok;
+    /* TGFLY (CVS_R7_TGFLY; appended): line flywheel after tinkerglass-mod-analog (see cvbs_stream.c, tg_edge) */
+    float    tg_q;                   /* share of recent lines with a line sync inside the +-1 us window (1/16 IIR) */
+    int32_t  tg_low;                 /* lines in a row with tg_q < 0.4 (the lock is given up at CVS_TG_LOST) */
+    int32_t  tg_lines;               /* lines taken since the lock (the period gain falls with it, up to 1024) */
+    int32_t  tg_cand;                /* line syncs in a row outside the window that agree on another line phase */
+    float    tg_cand_err;            /* their mean offset from the predicted line start, samples */
+    int64_t  tg_cand_ln;             /* ln_abs of the last of them */
+    uint64_t s_tg_rephase, s_tg_giveup, s_tg_vreject;
 };
 
 /* Round 7 robustness bits (cvbs_stream_r7, read at init and at every restart; 0 = the round-6 decoder):
@@ -161,6 +169,21 @@ struct cvbs_stream {
  *                  is known only to some us (the hook's time model AP_PH_FLAG_TM measures a DMA writer stall from
  *                  pointer readings) then costs no H loss and no V drop (replay numbers: research/bars-2026-12-11). */
 #define CVS_R7_GAPW    0x40u
+/* TGFLY (2026-12-18): line and field flywheel ported from tinkerglass-mod-analog (commit 8f1d34b, view/fm_cvbs_demod.c,
+ * SYNC.md; AGPL-3.0-or-later, see THIRD_PARTY.md). Once locked:
+ *   - a line sync is taken only within +-CVS_TG_WIN_US of the predicted line start, and moves it by CVS_TG_ALPHA of
+ *     its error, weighted by the square of how regularly syncs come (tg_q): in noise, where pulses land in the window
+ *     now and then, nothing moves (tg_q < 0.5). The period learns at CVS_TG_BETA, falling over ~1000 lines;
+ *   - the line period stays within CVS_TG_PPM of the nearer standard's (the camera runs on a crystal);
+ *   - a missing line sync is replaced by the prediction (the line is drawn, flagged NOISY); there is no unlock after
+ *     16 or 48 misses. The lock is given up only after CVS_TG_LOST lines (0.13 s) with tg_q < 0.4;
+ *   - another line phase is taken after CVS_TG_CAND sync-wide (3.5-6.5 us) pulses outside the window agree on it, at
+ *     most CVS_TG_GAP lines apart (3 x as many when it is half a line off: the vertical interval's pulses). That
+ *     drops the field phase, so the next field sync sets it at once;
+ *   - field: a field sync at another phase is taken only when CVS_TG_VCAND in a row agree on it (one fewer when
+ *     tg_q > 0.8); the slicer level is learnt only from lines whose sync was found.
+ *   GAPW (the first edge after a hole) is kept as it is. */
+#define CVS_R7_TGFLY   0x80u
 #ifndef CVS_FLY_N
 #define CVS_FLY_N 4
 #endif

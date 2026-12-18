@@ -25,6 +25,19 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## tinkerglass-mod-analog: line and field sync flywheel (demod/stream, 2026-12-18)
+
+[tinkerglass-org/tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) pinned at commit
+`8f1d34b22454f5da540c87a46fb7d7d121500d7b`. The flywheel of its `view/fm_cvbs_demod.c` (`h_window`, `p_clamp`,
+`sync_event`, `h_relock`, `field_sync`; measured in its `SYNC.md`) is adapted into the decoder bit `TGFLY` of
+[`demod/stream/cvbs_stream.c`](demod/stream/cvbs_stream.c), see [`demod/stream/FLYWHEEL.md`](demod/stream/FLYWHEEL.md).
+That file is **MIT**, `Copyright (c) 2026 LAP87 and contributors` (it starts from OpenDJI); its notice is kept in
+[`demod/stream/LICENSE.fm_cvbs_demod-MIT.txt`](demod/stream/LICENSE.fm_cvbs_demod-MIT.txt). The rest of tinkerglass is
+AGPL-3.0-or-later (`NOTICE`: "tinkerglass — mod platform for DJI Goggles 3, Copyright (c) 2026 Zuim"), based on toolya
+and natartos by grom-labs; toolya's section 7(b) term asks to preserve the attribution "toolya — https://toolya.dev"
+and its NOTICE in works based on toolya. No toolya-derived code is taken here; the attribution is kept in the table
+above all the same.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
