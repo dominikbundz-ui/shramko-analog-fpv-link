@@ -25,6 +25,17 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## tinkerglass-mod-analog: FM click filter, channel filter, steady black (2026-12-18)
+
+[tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) (AGPL-3.0-or-later, Copyright (c)
+2026 Zuim; based on toolya and natartos by grom-labs), commit `8f1d34b`. `demod/cvbs_snap/cvbs_snap.c` and
+`demod/fm_ntsc.py` adapt three of its decoder settings as optional filters (`cvbs_snap_t.opts`, off by default): the
+"phase impulses" click filter and `steady_black` from `view/fm_cvbs_demod.c`, and the 7-tap channel filter from
+`view/iqlp.c` (taps copied). The code was rewritten in float; no file is copied. Its NOTICE, with toolya's section
+7(b) attribution term ("toolya — https://toolya.dev"), is kept unchanged in
+[`demod/cvbs_snap/NOTICE.tinkerglass`](demod/cvbs_snap/NOTICE.tinkerglass). What the filters gain on our recordings:
+[`docs/reports/fm-clicks/README.md`](docs/reports/fm-clicks/README.md).
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in

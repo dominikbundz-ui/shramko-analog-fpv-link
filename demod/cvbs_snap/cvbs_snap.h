@@ -28,6 +28,18 @@ extern "C" {
 #define CVBS_SNAP_LANE_DIV 3u       /* diversity: MRC of lanes 0+1, or the better lane alone when the other is
                                        clearly noisier (quality ratio > 1.6), chosen per snapshot */
 
+/* Optional front-end filters (cvbs_snap_t.opts), all off after cvbs_snap_init.  Adapted from tinkerglass-mod-analog
+ * (Copyright (c) 2026 Zuim, AGPL-3.0-or-later, commit 8f1d34b, view/fm_cvbs_demod.c, view/iqlp.c, FM-CLICKS.md);
+ * its NOTICE is kept in NOTICE.tinkerglass next to this file.  What they gain on our recordings:
+ * docs/reports/fm-clicks/README.md. */
+#define CVBS_SNAP_OPT_IMPULSES     1u  /* click filter "phase impulses": a sample of phase thrown off and back
+                                          (two discriminator steps of opposite sign, both >= 1/256 * 24 turn) is
+                                          put midway between its neighbours, before the click clamp */
+#define CVBS_SNAP_OPT_CHANFILT     2u  /* 7-tap complex channel low-pass on each antenna's I/Q before the
+                                          discriminator (tinkerglass's taps, -6 dB at 6 MHz); 15.36 MS/s only */
+#define CVBS_SNAP_OPT_STEADY_BLACK 4u  /* black level of each line from a slow, click-limited tracker of the back
+                                          porch instead of the +-4 line median */
+
 typedef struct {
     uint8_t  luma[CVBS_SNAP_H_MAX * CVBS_SNAP_W];   /* persistent field, 8-bit luma */
     uint32_t row_seq[CVBS_SNAP_H_MAX];               /* snapshot seq that last wrote each row */
@@ -48,6 +60,8 @@ typedef struct {
     float    tip, blank;     /* discriminator levels, rad/sample */
     int      vref;           /* 1 = V-sync found in snapshot */
     uint32_t prof_us[8];     /* stage timings when cvbs_snap_clock_us is set */
+    uint32_t opts;           /* CVBS_SNAP_OPT_* (set after cvbs_snap_init; 0 = the decoder as before) */
+    uint32_t impulses_pm;    /* OPT_IMPULSES: samples moved per mille, last snapshot */
 } cvbs_snap_t;
 
 /* Optional microsecond clock for stage profiling (NULL = off). */

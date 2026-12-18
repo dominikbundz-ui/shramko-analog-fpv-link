@@ -179,6 +179,102 @@ static void disc_mrc4(const int16_t *q, int n, float ai0, float aq0, float bi0, 
     }
 }
 
+/* ---- Optional front-end filters (CVBS_SNAP_OPT_*), adapted from tinkerglass-mod-analog ----
+ * Copyright (c) 2026 Zuim, AGPL-3.0-or-later; commit 8f1d34b; NOTICE kept in NOTICE.tinkerglass.
+ * Their code works on 8-bit phase bytes and Q15 I/Q; this is the same arithmetic in float. */
+
+/* Channel filter (their view/iqlp.c): 7 taps, symmetric, on I and Q of each antenna before the discriminator.
+ * Q15 taps 25541 | 5712, -2756, 657 (theirs store the side taps doubled for a halving sum).  On I/Q at
+ * 15.36 MS/s: 0.993 at 3 MHz, 0.97 at 3.6, 0.91 at 4.2, 0.50 at 6 MHz.  Theirs is causal (3 samples late); this
+ * one is centred, and the ends repeat the first / last sample, as theirs does at the start of a stream. */
+#define CH_T0 (25541.0f / 32768.0f)
+#define CH_T1 (5712.0f / 32768.0f)
+#define CH_T2 (-2756.0f / 32768.0f)
+#define CH_T3 (657.0f / 32768.0f)
+
+static inline float ch_tap(const int16_t *q, int S, int k, int N, int j)
+{
+    int i = k + j;
+    i = i < 0 ? 0 : (i >= N ? N - 1 : i);
+    return (float)q[i * S];
+}
+
+/* filtered sample k of the lane at q (stride S, N samples), DC removed */
+static inline void ch_fir(const int16_t *q, int S, int k, int N, float dci, float dcq, float *yi, float *yq)
+{
+    float ri, rq;
+    if (k >= 3 && k + 3 < N) {
+        const int16_t *x = q + k * S;
+        ri = CH_T0 * (float)x[0] + CH_T1 * ((float)x[-S] + (float)x[S]) + CH_T2 * ((float)x[-2 * S] + (float)x[2 * S])
+           + CH_T3 * ((float)x[-3 * S] + (float)x[3 * S]);
+        rq = CH_T0 * (float)x[1] + CH_T1 * ((float)x[1 - S] + (float)x[1 + S])
+           + CH_T2 * ((float)x[1 - 2 * S] + (float)x[1 + 2 * S]) + CH_T3 * ((float)x[1 - 3 * S] + (float)x[1 + 3 * S]);
+    } else {
+        ri = CH_T0 * ch_tap(q, S, k, N, 0) + CH_T1 * (ch_tap(q, S, k, N, -1) + ch_tap(q, S, k, N, 1))
+           + CH_T2 * (ch_tap(q, S, k, N, -2) + ch_tap(q, S, k, N, 2)) + CH_T3 * (ch_tap(q, S, k, N, -3) + ch_tap(q, S, k, N, 3));
+        rq = CH_T0 * ch_tap(q + 1, S, k, N, 0) + CH_T1 * (ch_tap(q + 1, S, k, N, -1) + ch_tap(q + 1, S, k, N, 1))
+           + CH_T2 * (ch_tap(q + 1, S, k, N, -2) + ch_tap(q + 1, S, k, N, 2))
+           + CH_T3 * (ch_tap(q + 1, S, k, N, -3) + ch_tap(q + 1, S, k, N, 3));
+    }
+    /* the taps sum to 32767/32768, so the DC passes at that gain */
+    *yi = ri - dci * (32767.0f / 32768.0f);
+    *yq = rq - dcq * (32767.0f / 32768.0f);
+}
+
+/* discriminator of one lane (stride S) through the channel filter; n steps from n + 1 samples */
+static void disc_chan(const int16_t *q, int n, int S, float dci, float dcq)
+{
+    float pi, pq;
+    ch_fir(q, S, 0, n + 1, dci, dcq, &pi, &pq);
+    for (int k = 0; k < n; k++) {
+        float ci, cq;
+        ch_fir(q, S, k + 1, n + 1, dci, dcq, &ci, &cq);
+        g_d[k] = f_atan2(pi * cq - pq * ci, pi * ci + pq * cq);
+        pi = ci; pq = cq;
+    }
+}
+
+/* post-detection combine as disc_mrc4, each antenna through the channel filter first */
+static void disc_mrc4_chan(const int16_t *q, int n, float ai0, float aq0, float bi0, float bq0)
+{
+    float a0i, a0q, b0i, b0q;
+    ch_fir(q, 4, 0, n + 1, ai0, aq0, &a0i, &a0q);
+    ch_fir(q + 2, 4, 0, n + 1, bi0, bq0, &b0i, &b0q);
+    for (int k = 0; k < n; k++) {
+        float a1i, a1q, b1i, b1q;
+        ch_fir(q, 4, k + 1, n + 1, ai0, aq0, &a1i, &a1q);
+        ch_fir(q + 2, 4, k + 1, n + 1, bi0, bq0, &b1i, &b1q);
+        float rea = a0i * a1i + a0q * a1q, ima = a0i * a1q - a0q * a1i;
+        float reb = b0i * b1i + b0q * b1q, imb = b0i * b1q - b0q * b1i;
+        g_d[k] = f_atan2(ima + imb, rea + reb);
+        a0i = a1i; a0q = a1q; b0i = b1i; b0q = b1q;
+    }
+}
+
+/* Click filter "phase impulses" (their CVBS_CLICK_IMPULSES, phase8_impulses).  Near the FM threshold most
+ * outliers are the phase of one sample thrown off and back: two steps d_k, d_k+1 of opposite sign, both at least
+ * IMPULSE_T.  That sample goes midway between its neighbours: e_k = (d_k+1 - d_k) / 2, d'_k = d_k + e_k - e_k-1,
+ * wrapped as the phase is.  A plain spike filter on the steps instead leaves a pair of half the size and the other
+ * sign.  IMPULSE_T is theirs, 24/256 of a turn (24 to 40 did about as well there), set at 15.36 MS/s.
+ * Returns the number of samples moved. */
+#define IMPULSE_T (24.0f * 2.0f * PI_F / 256.0f)
+
+static uint32_t phase_impulses(float *d, int n)
+{
+    float e0 = 0.0f;
+    uint32_t moved = 0u;
+    for (int k = 0; k < n; k++) {
+        const float a = d[k], b = k + 1 < n ? d[k + 1] : 0.0f;   /* d[k + 1] is still the unfiltered step */
+        float e = 0.0f;
+        if (((a < 0.0f) != (b < 0.0f)) && f_abs(a) >= IMPULSE_T && f_abs(b) >= IMPULSE_T) { e = 0.5f * (b - a); moved++; }
+        float o = a + e - e0;
+        o = o > PI_F ? o - 2.0f * PI_F : (o <= -PI_F ? o + 2.0f * PI_F : o);
+        d[k] = o;
+        e0 = e;
+    }
+    return moved;
+}
+
 /* Lane quality for the diversity choice, from a sparse sample of the snapshot:
  * mean squared second difference of the FM discriminator (video content is the
  * same on both antennas, so the lane with less is the quieter one); an FM click
@@ -267,6 +363,35 @@ static float window_mean(const float *a, int n, int i0, int i1)
     return acc / (float)(i1 - i0);
 }
 
+/* Step 1: discriminator (optionally through the channel filter), the phase-impulse filter, then the click clamp:
+ * |dphi| near pi is an FM click -> hold the previous value; the flags feed the per-line quality gate. */
+static void front_end(cvbs_snap_t *st, const int16_t *iq, int n, uint32_t stride, uint32_t li, int mrc,
+                      float dci, float dcq, float dbi, float dbq, int chan)
+{
+    if (chan) {
+        if (mrc) disc_mrc4_chan(iq, n, dci, dcq, dbi, dbq);
+        else disc_chan(iq + li, n, (int)stride, dci, dcq);
+    } else if (mrc) disc_mrc4(iq, n, dci, dcq, dbi, dbq);
+    else if (stride == 4u) disc_stride4(iq + li, n, dci, dcq);
+    else if (stride == 2u) disc_stride2(iq + li, n, dci, dcq);
+    else disc_generic(iq + li, n, stride, dci, dcq);
+    st->impulses_pm = 0u;
+    if (st->opts & CVBS_SNAP_OPT_IMPULSES)
+        st->impulses_pm = (uint32_t)((uint64_t)phase_impulses(g_d, n) * 1000u / (uint32_t)n);
+    float last_good = 0.0f;
+    uint32_t clicks = 0u;
+    for (int k = 0; k < n; k++) {
+        float d = g_d[k];
+        int c = __builtin_fabsf(d) > 2.6f;
+        clicks += (uint32_t)c;
+        g_c[k] = (uint8_t)c;
+        d = c ? last_good : d;
+        last_good = d;
+        g_d[k] = d;
+    }
+    st->clicks_pm = (uint32_t)((uint64_t)clicks * 1000u / (uint32_t)n);
+}
+
 void cvbs_snap_init(cvbs_snap_t *st)
 {
     uint8_t *p = (uint8_t *)st;
@@ -309,32 +434,19 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         /* Diversity: combine both antennas unless one is clearly noisier (or
          * distorted), then take the other one alone for this whole snapshot.
          * Switching per snapshot, not per line, keeps the levels consistent. */
-        float dbi = (float)mi2 / (float)n_in, dbq = (float)mq2 / (float)n_in;
-        float qa = lane_quality(iq, n, dci, dcq), qb = lane_quality(iq + 2, n, dbi, dbq);
+        const float dbi0 = (float)mi2 / (float)n_in, dbq0 = (float)mq2 / (float)n_in;
+        float qa = lane_quality(iq, n, dci, dcq), qb = lane_quality(iq + 2, n, dbi0, dbq0);
         st->lane_q_a = qa; st->lane_q_b = qb;
-        if (qa > DIV_RATIO * qb) { mrc = 0; li = 2u; dci = dbi; dcq = dbq; st->lane_a_weight_pm = 0u; }
+        if (qa > DIV_RATIO * qb) { mrc = 0; li = 2u; dci = dbi0; dcq = dbq0; st->lane_a_weight_pm = 0u; }
         else if (qb > DIV_RATIO * qa) { mrc = 0; li = 0u; st->lane_a_weight_pm = 1000u; }
     }
 
-    /* 1. FM discriminator (vectorizable: constant stride, no loop-carried state) */
-    if (mrc) disc_mrc4(iq, n, dci, dcq, (float)mi2 / (float)n_in, (float)mq2 / (float)n_in);
-    else if (stride == 4u) disc_stride4(iq + li, n, dci, dcq);
-    else if (stride == 2u) disc_stride2(iq + li, n, dci, dcq);
-    else disc_generic(iq + li, n, stride, dci, dcq);
-    /* click clamp: |dphi| near pi is an FM click -> hold the previous value;
-     * the flags feed the per-line quality gate in the render step */
-    float last_good = 0.0f;
-    uint32_t clicks = 0u;
-    for (int k = 0; k < n; k++) {
-        float d = g_d[k];
-        int c = __builtin_fabsf(d) > 2.6f;
-        clicks += (uint32_t)c;
-        g_c[k] = (uint8_t)c;
-        d = c ? last_good : d;
-        last_good = d;
-        g_d[k] = d;
-    }
-    st->clicks_pm = (uint32_t)((uint64_t)clicks * 1000u / (uint32_t)n);
+    /* 1. FM discriminator (vectorizable: constant stride, no loop-carried state) + click filters.
+     * The channel filter is made for 15.36 MS/s: with a hint it is on from the start, in auto mode the
+     * discriminator runs again once that rate is found (step 2). */
+    const float dbi = (float)mi2 / (float)n_in, dbq = (float)mq2 / (float)n_in;
+    int chan = (st->opts & CVBS_SNAP_OPT_CHANFILT) && fs_hint == 15360000u;
+    front_end(st, iq, n, stride, li, mrc, dci, dcq, dbi, dbq, chan);
     PROF(0);
     /* Whole snapshot unusable (no carrier / gain step): keep previous rows.
      * Partly noisy snapshots go on: bad lines are dropped one by one below. */
@@ -378,6 +490,19 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
             if (good > best_good) { best_good = good; best_fs = cand[c]; }
         }
         fs = best_fs;
+    }
+    if (!chan && (st->opts & CVBS_SNAP_OPT_CHANFILT) && fs == 15360000.0f) {
+        /* auto mode found the channel filter's rate: discriminate again through it */
+        chan = 1;
+        front_end(st, iq, n, stride, li, mrc, dci, dcq, dbi, dbq, 1);
+        if (st->clicks_pm > 250u) return 0;
+        s_fs = 0.0f;
+    } else if (chan && fs != 15360000.0f) {
+        /* the hint was wrong: the filter does not fit this rate, so discriminate again without it */
+        chan = 0;
+        front_end(st, iq, n, stride, li, mrc, dci, dcq, dbi, dbq, 0);
+        if (st->clicks_pm > 250u) return 0;
+        s_fs = 0.0f;
     }
     const float us = fs * 1.0e-6f;
     if (s_fs != fs) {
@@ -493,6 +618,23 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         g_tmp_a[i] = lb;
         g_tmp_b[i] = lb - lt;
     }
+    /* OPT_STEADY_BLACK (tinkerglass steady_black, view/fm_cvbs_demod.c): one click in a back porch moves its line
+     * by ~10 IRE.  A tracker of the porch, in line order: the mean of the first 16 lines, then 1/8 of each line's
+     * error, the error limited to 15 % of the sync height; every line takes the tracker's level. */
+    const int steady = (st->opts & CVBS_SNAP_OPT_STEADY_BLACK) != 0u;
+    if (steady) {
+        const float most = 0.15f * sync_glob;
+        float ref = 0.0f;
+        for (int i = 0; i < nlv; i++) {
+            if (i < 16) ref += (g_tmp_a[i] - ref) / (float)(i + 1);
+            else {
+                float e = g_tmp_a[i] - ref;
+                e = e > most ? most : (e < -most ? -most : e);
+                ref += 0.125f * e;
+            }
+            g_tmp_c[i] = ref;
+        }
+    }
 
     for (int i = 0; i < nh; i++) {
         float p = g_h[i];
@@ -542,7 +684,7 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
             }
             if (c >= 3) { lb_m = median_f(wl, c); sh_m = median_f(ws, c); }
         }
-        lb = lb_m;
+        lb = (steady && i < nlv) ? g_tmp_c[i] : lb_m;
         float gain = 102.0f / sh_m;
 
         uint8_t *dst = &st->luma[row * CVBS_SNAP_W];

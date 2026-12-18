@@ -78,6 +78,16 @@ Live finding: with the drone about 1 m from the goggles, the receiver overloads.
 scale), the envelope dips and clicks come in bursts on both antennas. In the air, with the drone farther away,
 this should mostly go away. MRC and the line gate already hide it on the bench.
 
+## Optional click and noise filters (off by default)
+
+`cvbs_snap_t.opts` (set after `cvbs_snap_init`; `OPTS=n` for `decode_data`,
+`--opts n` for `fm_ntsc.py`): `1` phase-impulse click filter, `2` 7-tap channel filter on the I/Q (15.36 MS/s
+only), `4` steady black level. Adapted from tinkerglass-mod-analog `8f1d34b` (AGPL-3.0-or-later, see
+[`NOTICE.tinkerglass`](NOTICE.tinkerglass) and [THIRD_PARTY.md](../../THIRD_PARTY.md)). On our recordings
+`1 + 2` gain about +0.3 dB against realistic, band-limited noise and +1.3 to +1.5 dB against white noise; steady
+black gains nothing over our ±4-line median clamp. Method and numbers:
+[docs/reports/fm-clicks](../../docs/reports/fm-clicks/README.md).
+
 ## Build and test
 
 Tested toolchain: zig 0.17.1 (`python -m pip install ziglang`) as a cross compiler.

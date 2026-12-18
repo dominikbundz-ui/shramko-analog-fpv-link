@@ -49,6 +49,14 @@ W = 640                 # CVBS_SNAP_W
 H_MAX = 288             # CVBS_SNAP_H_MAX
 MAX_N = 262144          # CVBS_SNAP_MAX_N
 BG = 16                 # cvbs_snap_init fills the field with 16
+# Optional front-end filters (cvbs_snap_t.opts / SnapDecoder.opts), adapted from tinkerglass-mod-analog
+# (Copyright (c) 2026 Zuim, AGPL-3.0-or-later, commit 8f1d34b; NOTICE in demod/cvbs_snap/NOTICE.tinkerglass).
+# Measured on our recordings: docs/reports/fm-clicks/README.md.
+OPT_IMPULSES = 1        # click filter "phase impulses"
+OPT_CHANFILT = 2        # 7-tap channel low-pass on each antenna's I/Q (15.36 MS/s only)
+OPT_STEADY_BLACK = 4    # black level from a slow, click-limited porch tracker
+_CH_TAPS = np.array([657, -2756, 5712, 25541, 5712, -2756, 657], dtype=np.float32) / np.float32(32768.0)
+_IMPULSE_T = np.float32(24.0 * 2.0 * 3.14159265358979 / 256.0)
 
 # The C's own minimax atan2 fit (demod/cvbs_snap/tools/atan_fit.py, float32, max
 # error 8.1e-5 rad). np.arctan2 would differ by up to that much per sample and could
@@ -254,6 +262,51 @@ def _disc_mrc(iq, dci, dcq, dbi, dbq, n):
     return _atan2(ima + imb, rea + reb)
 
 
+def _chan_lane(iq, li, stride, dci, dcq, n):
+    """One lane's n + 1 samples through the channel filter (the C's ch_fir): centred 7 taps, the ends repeat the
+    first / last sample, DC removed at the taps' gain 32767/32768. Returns (I, Q) float32."""
+    out = []
+    for off, dc in ((li, dci), (li + 1, dcq)):
+        x = iq[off::stride][:n + 1].astype(np.float32)
+        xp = np.concatenate([np.repeat(x[:1], 3), x, np.repeat(x[-1:], 3)])
+        y = np.zeros(n + 1, dtype=np.float32)
+        for j in range(7):
+            y += _CH_TAPS[j] * xp[j:j + n + 1]
+        out.append((y - np.float32(dc) * np.float32(32767.0 / 32768.0)).astype(np.float32))
+    return out
+
+
+def _disc_chan(iq, li, stride, dci, dcq, n):
+    """disc_single through the channel filter (the C's disc_chan)."""
+    I, Q = _chan_lane(iq, li, stride, dci, dcq, n)
+    ai, aq, bi, bq = I[:n], Q[:n], I[1:n + 1], Q[1:n + 1]
+    return _atan2(ai * bq - aq * bi, ai * bi + aq * bq)
+
+
+def _disc_mrc_chan(iq, dci, dcq, dbi, dbq, n):
+    """disc_mrc with each antenna through the channel filter first (the C's disc_mrc4_chan)."""
+    AI, AQ = _chan_lane(iq, 0, 4, dci, dcq, n)
+    BI, BQ = _chan_lane(iq, 2, 4, dbi, dbq, n)
+    rea = AI[:n] * AI[1:] + AQ[:n] * AQ[1:]
+    ima = AI[:n] * AQ[1:] - AQ[:n] * AI[1:]
+    reb = BI[:n] * BI[1:] + BQ[:n] * BQ[1:]
+    imb = BI[:n] * BQ[1:] - BQ[:n] * BI[1:]
+    return _atan2(ima + imb, rea + reb)
+
+
+def _phase_impulses(d):
+    """Click filter "phase impulses" (the C's phase_impulses): where two steps d_k, d_k+1 have opposite signs and
+    are both at least 24/256 turn, phase sample k goes midway between its neighbours. Returns (d', moved)."""
+    a = d.astype(np.float32)
+    b = np.concatenate([a[1:], np.zeros(1, dtype=np.float32)])
+    hit = ((a < 0) != (b < 0)) & (np.abs(a) >= _IMPULSE_T) & (np.abs(b) >= _IMPULSE_T)
+    e = np.where(hit, np.float32(0.5) * (b - a), np.float32(0.0)).astype(np.float32)
+    e0 = np.concatenate([np.zeros(1, dtype=np.float32), e[:-1]])
+    o = (a + e - e0).astype(np.float32)
+    o = np.where(o > PI, o - np.float32(2.0) * PI, np.where(o <= -PI, o + np.float32(2.0) * PI, o))
+    return o.astype(np.float32), int(np.count_nonzero(hit))
+
+
 class SnapDecoder:
     """The persistent decoder state, mirroring cvbs_snap_t: the field (luma + which
     snapshot last wrote each row) survives across decode_i16 calls; the diagnostics
@@ -284,6 +337,28 @@ class SnapDecoder:
         self.blank = 0.0
         self.vref = 0
         self._g_c = None            # click flags of the last snapshot (uint8, length n)
+        self.opts = 0               # OPT_* bits, as cvbs_snap_t.opts (0 = the decoder as before)
+        self.impulses_pm = 0
+
+    def _front_end(self, iq, n, stride, li, mrc, dc_i, dc_q, db_i, db_q, chan):
+        """The C's front_end: discriminator (optionally through the channel filter), phase impulses, then the
+        click clamp, which holds the last good value (0.0 before any). Sets clicks_pm and the click flags."""
+        if chan:
+            d = _disc_mrc_chan(iq, dc_i, dc_q, db_i, db_q, n) if mrc else _disc_chan(iq, li, stride, dc_i, dc_q, n)
+        elif mrc:
+            d = _disc_mrc(iq, dc_i, dc_q, db_i, db_q, n)
+        else:
+            d = _disc_single(iq, li, stride, dc_i, dc_q, n)
+        self.impulses_pm = 0
+        if self.opts & OPT_IMPULSES:
+            d, moved = _phase_impulses(d)
+            self.impulses_pm = (moved * 1000) // n
+        click = np.abs(d) > np.float32(2.6)
+        self.clicks_pm = (int(np.count_nonzero(click)) * 1000) // n
+        self._g_c = click.astype(np.uint8)
+        valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
+        last_valid = np.maximum.accumulate(valid_idx)
+        return np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
 
     def decode_i16(self, iq, n_in, stride, lane, fs_hint):
         """Decode one time-contiguous snapshot of int16 I/Q, as cvbs_snap_decode_i16.
@@ -338,19 +413,11 @@ class SnapDecoder:
                 mrc, li = False, 0
                 self.lane_a_weight_pm = 1000
 
-        # --- 1. FM discriminator + click clamp -------------------------------------
-        if mrc:
-            d = _disc_mrc(iq, dc_i, dc_q, db_i, db_q, n)
-        else:
-            d = _disc_single(iq, li, stride, dc_i, dc_q, n)
-        click = np.abs(d) > np.float32(2.6)
-        self.clicks_pm = (int(np.count_nonzero(click)) * 1000) // n
-        self._g_c = click.astype(np.uint8)
-        # The clamp holds the last good value; the C's last_good starts at 0.0, so a
-        # click before any good sample yields 0.0. Vectorised as a carry-forward.
-        valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
-        last_valid = np.maximum.accumulate(valid_idx)
-        d = np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
+        # --- 1. FM discriminator + click filters + click clamp ------------------------
+        # The channel filter is made for 15.36 MS/s: on from the start with that hint; in auto mode the
+        # discriminator runs again once that rate is found (step 2).
+        chan = bool(self.opts & OPT_CHANFILT) and fs_hint == 15360000
+        d = self._front_end(iq, n, stride, li, mrc, dc_i, dc_q, db_i, db_q, chan)
         if self.clicks_pm > 250:
             return 0          # whole snapshot unusable: keep the previous rows
 
@@ -394,6 +461,18 @@ class SnapDecoder:
                 if good > best_good:
                     best_good, best_fs = good, c
             fs = best_fs
+        if not chan and (self.opts & OPT_CHANFILT) and fs == np.float32(15360000.0):
+            chan = True              # auto mode found the channel filter's rate: discriminate again through it
+            d = self._front_end(iq, n, stride, li, mrc, dc_i, dc_q, db_i, db_q, True)
+            if self.clicks_pm > 250:
+                return 0
+            s_fs = np.float32(0.0)
+        elif chan and fs != np.float32(15360000.0):
+            chan = False             # the hint was wrong: the filter does not fit this rate
+            d = self._front_end(iq, n, stride, li, mrc, dc_i, dc_q, db_i, db_q, False)
+            if self.clicks_pm > 250:
+                return 0
+            s_fs = np.float32(0.0)
         us = fs * np.float32(1e-6)
         if s_fs != fs:
             s, pos, w, thr = _slice(fs)
@@ -499,6 +578,19 @@ class SnapDecoder:
             lb = _window_mean(d, pi + int(np.float32(5.6) * us), pi + int(np.float32(8.6) * us))
             tmp_a[i] = lb
             tmp_b[i] = lb - lt
+        # OPT_STEADY_BLACK: a porch tracker in line order (mean of the first 16 lines, then 1/8 of each line's
+        # error limited to 15 % of the sync height); every line takes the tracker's level.
+        steady = bool(self.opts & OPT_STEADY_BLACK)
+        if steady:
+            most = np.float32(0.15) * sync_glob
+            ref = np.float32(0.0)
+            for i in range(nlv):
+                if i < 16:
+                    ref = np.float32(ref + (tmp_a[i] - ref) / np.float32(i + 1))
+                else:
+                    e = np.float32(min(max(tmp_a[i] - ref, -most), most))
+                    ref = np.float32(ref + np.float32(0.125) * e)
+                tmp_c[i] = ref
 
         for i in range(len(nh)):
             p = nh[i]
@@ -547,7 +639,7 @@ class SnapDecoder:
                 if len(wl) >= 3:
                     lb_m = _median(np.array(wl, dtype=np.float32))
                     sh_m = _median(np.array(ws, dtype=np.float32))
-            lb = lb_m
+            lb = tmp_c[i] if (steady and i < nlv) else lb_m
             gain = np.float32(102.0) / sh_m
 
             if p + act0 - half - np.float32(1.0) < np.float32(0.0):
@@ -618,11 +710,15 @@ def main(argv=None):
     ap.add_argument("--lane", default="0", choices=["0", "1", "mrc", "div"],
                     help="which lane of a pair file, or both combined (default 0)")
     ap.add_argument("--fs-auto", action="store_true", help="detect the sample rate (default: hint 15.36 MS/s)")
+    ap.add_argument("--opts", type=lambda v: int(v, 0), default=0,
+                    help="optional filters, as OPTS in decode_data: 1 phase impulses, 2 channel filter, "
+                         "4 steady black, summed (default 0)")
     args = ap.parse_args(argv)
 
     lane = {"0": 0, "1": 1, "mrc": LANE_MRC, "div": LANE_DIV}[args.lane]
     fs_hint = 0 if args.fs_auto else 15360000
     st = SnapDecoder()
+    st.opts = args.opts
     for i in range(0, len(args.files), 2):
         path, fmt = args.files[i], args.files[i + 1]
         stride = 4 if fmt == "pair" else 2
