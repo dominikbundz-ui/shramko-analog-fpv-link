@@ -38,6 +38,60 @@ Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI
 re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
 credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
 
+## Tinkerglass analog mod (pinned for porting)
+
+[tinkerglass-org/tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) at commit
+`8f1d34b22454f5da540c87a46fb7d7d121500d7b` (2026-12-18, mod v0.6.0), AGPL-3.0-or-later, Copyright (c) 2026 Zuim and
+contributors. It is the reference for [docs/port/TINKERGLASS-FEATURE-MAP.md](docs/port/TINKERGLASS-FEATURE-MAP.md).
+**No Tinkerglass file is incorporated yet.** When one is, it is ported from this commit (or a newer one pinned here),
+keeps its SPDX header and the notices below, and its authors are credited in the file.
+
+Their `NOTICE` carries additional terms under AGPL-3.0 section 7(b) that apply to every work based on toolya, and
+so to anything we port from Tinkerglass. Their `NOTICE` at the pinned commit, verbatim:
+
+```
+tinkerglass — mod platform for DJI Goggles 3
+Copyright (c) 2026 Zuim
+
+tinkerglass is based on two AGPL-3.0 projects by grom-labs and keeps their notices:
+
+-------------------------------------------------------------------------------
+toolya — https://toolya.dev
+Copyright (c) 2026 grom-labs
+
+Additional terms under section 7(b) of the GNU Affero General Public License v3
+(they apply to toolya and to every work based on it):
+
+  You must preserve the attribution "toolya — https://toolya.dev" and this NOTICE file
+  in all copies and modified versions you distribute or make available over a network,
+  and in the Appropriate Legal Notices of the program (the `--version` output of the CLI
+  and the "about"/footer area of the web interface), if it displays them.
+-------------------------------------------------------------------------------
+natartos
+Copyright (c) 2026 grom-labs
+
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+-------------------------------------------------------------------------------
+
+Licensed under the GNU Affero General Public License v3.0 or later. See LICENSE.
+
+Not affiliated with, authorized, or endorsed by DJI. DJI, Goggles 3, and related
+product names are trademarks of SZ DJI Technology Co., Ltd.
+```
+
+What that means for us when we port:
+
+- Ship their `NOTICE` file unchanged next to the ported code, and keep the attribution "toolya — https://toolya.dev"
+  in it and in any `--version` or about output our programs print.
+- Not every file in that repo is AGPL. `hook/hook.c` and `view/fm_cvbs_demod.c` are SPDX `MIT`, from OpenDJI
+  (Copyright (c) 2026 LAP87 and contributors): keep their headers and `view/LICENSE.OpenDJI`. `view/load.c` is AGPL
+  but derived from OpenDJI's MIT `s2_ap_bringup.py` (its header says so).
+- `view/g3_analog_hud.h` is AnalG3N's renderer, which Tinkerglass carries under AGPL-3.0-or-later **by the author's
+  permission** (their README, "Credits"). That permission is theirs, not ours: do not port that file without asking
+  yi5.
+- The click filter's threshold is from OpenDJI PR 15 by 0x796935; the colour control and PAL line averaging were
+  proposed by FelipeCris in OpenDJI PR 6. Credit them where we use those ideas.
+
 ## Prior art studied for the latency work (2026-12-08)
 
 The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/latency/PRIOR-ART.md) §7. In short:
