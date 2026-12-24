@@ -78,6 +78,8 @@ line to line almost perfectly, so they do not tell the killers apart; the synthe
 
 ## Verdict
 
+(18 Dec, against tinkerglass `8f1d34b`; see the update of 24 Dec below, which recommends mode 3.)
+
 - **Use tinkerglass's killer with c1's PLL reference: `CVS_BURST_PAIR=1`.** It removes the false colour that
   AnalG3N's killer puts on noise (44 % and 79 % of the rows with no burst at all, the "rainbow confetti" on a fading or
   B&W signal), keeps the hue and the per-row hue noise of c1 wherever it shows colour, and loses nothing on our
@@ -95,19 +97,82 @@ Measured but not shipped: comparing each burst with the PLL's prediction instead
 integration instead of 1) brings mode 1 to 0.64 colour rows at 0.25x / noise 8 and 0.91 at 0.4x / noise 14, with
 the same false colour on noise (0.001 / 0.006). Worth a follow-up; the 0.2x floor would still apply.
 
+## Update 2026-12-24: tinkerglass v0.9.0 (`bae86d2`)
+
+The comparison above is against tinkerglass at `8f1d34b` (v0.6.0). Since then (147 commits to `76e1005` on 21 Dec, 10
+more to `bae86d2` / v0.9.0 on 24 Dec, none of the last 10 in `view/fm_cvbs_demod.c`) their NTSC killer has a second
+path, from `cb0e9f0` "analog: calmer picture on a weak signal" (MacieGx), part of `weak_picture` ([README][tg-readme-new],
+"A weak picture gets less bandwidth"; [source][tg-src-new], `decode_scanline`, NTSC branch after the vote):
+
+- The per-line vote above is unchanged (same constants, same `accept`).
+- New: the burst phasor is smoothed over lines (EMA 1/8), turned once per elapsed line by the mean line-to-line turn
+  (EMA 1/256 of `A * conj(A')`; up to 64 lines of gap, then it starts again), its mean `|A|` kept alongside. `kb_on`
+  turns on when the smoothed burst is plausible (0.2x .. 2x nominal) and its coherence `|kb| / mean|A|` > 0.6, off
+  below 0.4. The line is colour if the vote **or** `kb_on` says so. The phase reference stays the line's own (theirs) /
+  the PLL's (ours).
+- In tinkerglass this OR applies only while `weak_picture` is engaged (`d->wk`: the field's median sync-tip noise at
+  or above `WEAK_ON` = 14, about CNR 16 by their comment; off again below 3/4 of that). On a strong picture their killer
+  is still exactly the `8f1d34b` one, so the A/B above still holds for strong signals.
+- Their reason: "at a weak signal the per-line vote leaves grey bands (colour on 43 % of the lines at CNR 2)". That is
+  the price we measured for mode 1.
+
+Our decoder has no per-field sync-tip noise median, so `CVS_BURST_PAIR=3` is mode 1 with the smoothed-burst switch
+**always** on (tinkerglass's weak-signal behaviour at any noise). Phase reference, soft ramp and ACC stay c1's PLL. The
+default build and modes 1 and 2 are unchanged (x86-64 `gcc -O2` disassembly of `cvbs_stream.c` identical before and
+after for modes 0, 1, 2).
+
+Same runs as above (mode 2 omitted, unchanged):
+
+| burst | noise | colour rows, mode 0 / 1 / 3 | hue error max of bar means, deg (0 / 1 / 3) | per-row hue RMS, deg (0 / 1 / 3) |
+|---|---|---|---|---|
+| 1 | 0 | 1.000 / 1.000 / 1.000 | 0.24 / 0.24 / 0.24 | 0.39 / 0.39 / 0.39 |
+| 0.4 | 6 | 1.000 / 0.997 / 1.000 | 0.40 / 0.40 / 0.40 | 7.1 / 7.1 / 7.1 |
+| 0.4 | 10 | 1.000 / 0.959 / 1.000 | 1.01 / 0.92 / 1.01 | 12.0 / 11.9 / 12.0 |
+| 0.4 | 14 | 1.000 / 0.750 / **1.000** | 0.89 / 0.92 / 0.89 | 16.7 / 16.6 / 16.7 |
+| 0.3 | 8 | 1.000 / 0.823 / **1.000** | 1.83 / 1.61 / 1.83 | 12.0 / 11.8 / 12.0 |
+| 0.25 | 8 | 1.000 / 0.450 / **0.954** | 2.06 / 2.16 / 1.98 | 14.2 / 13.3 / 13.8 |
+| 0.15 | 6 | 0.995 / 0.014 / 0.015 | 0.33 / 2.25 / 2.30 | 16.7 / 15.8 / 15.5 |
+| **0 (no burst, no colour)** | 12 | **0.439** / 0.001 / 0.001 | false colour | |
+| **0 (no burst, no colour)** | 20 | **0.785** / 0.006 / 0.010 | false colour | |
+| 0 (no burst, bars) | 8 | 0.036 / 0.000 / 0.000 | | |
+
+Seeds 2 and 3: no burst, noise 12: mode 3 0.000 / 0.001; noise 20: 0.010 / 0.011; burst 0.25, noise 8: 0.966 / 0.968
+(mode 1 0.534 / 0.507).
+
+Recordings, 20 passes: `s8_1` mode 3 0.980 colour rows, reference jitter 3.18 deg (mode 0 0.984 / 3.17); `s8_6` 0.980,
+3.44 deg (mode 0 0.980 / 3.44). The rows mode 1 lost at the loop seams and in the short dropout come back, because the
+smoothed burst coasts over a gap of up to 64 lines as mode 0's PLL does.
+
+What changes in the verdict:
+
+- **Recommended now: `CVS_BURST_PAIR=3`.** It keeps mode 1's gain (false colour on pure noise 0.1-1 % of the rows
+  instead of mode 0's 44-79 %) and removes most of mode 1's price: colour on 95-100 % of the rows down to 0.25x nominal
+  burst with noise (mode 1: 45-82 %), with mode 0's hue and per-row hue noise. Below 0.2x nominal (0.15x) it stays grey,
+  as tinkerglass, by design.
+- **Different from tinkerglass on strong signals:** theirs uses the smoothed switch only while `weak_picture` is on;
+  ours always. On our strong recordings that only shows as colour kept across the replay seams (mode 0 does the same).
+  Not measured: how many lines of colour stay on after a burst stops for good (camera switched to B&W, another VTX).
+  Estimate from the EMA: a 0.84x burst falls under the 0.2x floor after about 11 lines (0.875^n < 0.24), about 0.7 ms,
+  versus 1-2 lines for mode 1's vote. A noise-gated variant (tinkerglass's `WEAK_ON` on a sync-tip noise median) would
+  need that estimator in our decoder first; it is not ported here.
+- Not ported in this PR (it is not the killer): the rest of `weak_picture` (narrower luma comb filter, chroma smoothing
+  across and down the lines, coring). That is decoder work for PR #2 or a follow-up.
+- The default build still stays mode 0 until a flight A/B on the goggles; no device was run for this update either.
+
 ## Reproduce
 
 ```bash
 D=colour-live/source/daemon_c1/stream
-for m in 0 1 2; do gcc -O2 -std=gnu11 -D_GNU_SOURCE -I$D -Idocs/latency/prior-art/kernel -DCVS_BURST_PAIR=$m \
+for m in 0 1 2 3; do gcc -O2 -std=gnu11 -D_GNU_SOURCE -I$D -Idocs/latency/prior-art/kernel -DCVS_BURST_PAIR=$m \
     -o burst_ab_$m colour-live/tools/colour_bench/burst_ab.c $D/cvbs_stream.c -lm; done
 ./burst_ab_1 --frames 8 --burst 0 --chroma 0 --noise 12          # false-colour test
 ./burst_ab_1 --frames 8 --burst 0.25 --noise 8                   # weak burst
 ./burst_ab_1 --iq demod/data/s8_1.iq --loop 20                   # recording
+./burst_ab_3 --frames 8 --burst 0.25 --noise 8                   # weak burst, smoothed switch
 python -X utf8 -I -m pytest -q tests/test_burst_pair.py
 ```
 
-The modes 1 and 2 also build for aarch64 with NEON (`clang --target=aarch64-linux-gnu -ffreestanding -O2
+The modes 1, 2 and 3 also build for aarch64 with NEON (`clang --target=aarch64-linux-gnu -ffreestanding -O2
 -DCVS_NEON=1`, no warnings with `-Wall`); the daemon's own build (`rebuild.sh`, zig) and an on-goggles run were not
 done here.
 
@@ -123,3 +188,5 @@ not, but we credit tinkerglass in `colour-live/NOTICE.md` and `THIRD_PARTY.md` a
 
 [tg-readme]: https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/8f1d34b22454f5da540c87a46fb7d7d121500d7b/README.md
 [tg-src]: https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/8f1d34b22454f5da540c87a46fb7d7d121500d7b/view/fm_cvbs_demod.c
+[tg-src-new]: https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/bae86d2436886f311a7defcb132ba024c169c86f/view/fm_cvbs_demod.c
+[tg-readme-new]: https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/bae86d2436886f311a7defcb132ba024c169c86f/README.md

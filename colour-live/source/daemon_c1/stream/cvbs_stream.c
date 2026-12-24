@@ -877,7 +877,12 @@ static void render(cvbs_stream_t *st, double e, float lb, float sh)
                                 (|A + A'|^2 / 2(|A|^2 + |A'|^2) >= CVS_BP_COH) and be 0.2x .. 2x nominal for
                                 CVS_BP_VOTES lines in a row (+1 / -2 votes) before a line is colour. Phase reference
                                 and ACC stay the PLL's. 2 = as 1, and also tinkerglass's reference (the two-line mean,
-                                no IIR) and ACC (EMA 1/8 of the accepted bursts' amplitude), no soft ramp. */
+                                no IIR) and ACC (EMA 1/8 of the accepted bursts' amplitude), no soft ramp.
+                                3 = as 1, plus the NTSC switch tinkerglass added after 8f1d34b (fm_cvbs_demod.c @
+                                bae86d2 / v0.9.0, active there only while weak_picture is engaged): colour is also on
+                                while the burst smoothed over lines (EMA 1/8, rotated by the mean line-to-line turn,
+                                EMA 1/256) stays plausible and coherent (on > 0.6, off < 0.4); the phase stays the
+                                PLL's. Report: docs/reports/20-colour/burst-pair-killer.md, "Update 2026-12-24". */
 #endif
 #define CVS_BP_NOM      0.2f   /* nominal burst peak / blanking-to-white span: 20 / 100 IRE */
 #define CVS_BP_MIN_REL  0.2f
@@ -1050,6 +1055,43 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
                 else st->bp_amp += 0.125f * (amp - st->bp_amp);
             }
         }
+#if (CVS_BURST_PAIR + 0) == 3
+        /* tinkerglass @ bae86d2 (decode_scanline, !is_pal): the burst smoothed over lines. kb_w is the mean turn from
+           one line's burst to the next (this frame: ~0 plus the crystal offset); the smoothed burst kb is turned by it
+           once per line elapsed, so a gap of a few lines does not break it; past 64 lines it starts again. */
+        {
+            if (have_prev) {
+                const float tr = c_re * st->bp_c + c_im * st->bp_s, ti = c_im * st->bp_c - c_re * st->bp_s;
+                st->kb_wr += (1.0f / 256.0f) * (tr - st->kb_wr);
+                st->kb_wi += (1.0f / 256.0f) * (ti - st->kb_wi);
+            }
+            const float w2 = st->kb_wr * st->kb_wr + st->kb_wi * st->kb_wi;
+            if (w2 > 0.0f && st->bp_valid) {
+                const float iw = 1.0f / cvs_sqrtf(w2), wr = st->kb_wr * iw, wi = st->kb_wi * iw;
+                const double lines = (double)(fe - st->kb_fe) / st->Ln_ntsc;
+                unsigned gap = (fe > st->kb_fe) ? (unsigned)(lines + 0.5) : 0u;
+                if (gap > 64u) { gap = 1; st->kb_amp = 0.0f; }
+                for (unsigned g = 0; g < gap; g++) {
+                    const float r = st->kb_r * wr - st->kb_i * wi;
+                    st->kb_i = st->kb_r * wi + st->kb_i * wr;
+                    st->kb_r = r;
+                }
+            }
+            st->kb_fe = fe;
+            const float a2 = c_re * c_re + c_im * c_im;
+            if (st->kb_amp <= 0.0f) { st->kb_r = c_re; st->kb_i = c_im; st->kb_amp = amp; }
+            else if (a2 < 4.0f * CVS_BP_NOM * CVS_BP_NOM) {
+                st->kb_r += 0.125f * (c_re - st->kb_r);
+                st->kb_i += 0.125f * (c_im - st->kb_i);
+                st->kb_amp += 0.125f * (amp - st->kb_amp);
+            }
+            const float s2 = st->kb_r * st->kb_r + st->kb_i * st->kb_i, coh_s = cvs_sqrtf(s2) / (st->kb_amp + 1e-12f);
+            if (!(s2 > CVS_BP_MIN_REL * CVS_BP_MIN_REL * CVS_BP_NOM * CVS_BP_NOM && s2 < 4.0f * CVS_BP_NOM * CVS_BP_NOM) ||
+                coh_s < 0.4f) st->kb_on = 0;
+            else if (coh_s > 0.6f) st->kb_on = 1;
+            if (st->kb_on) bp_accept = 1;
+        }
+#endif
         st->bp_c = c_re;
         st->bp_s = c_im;
         st->bp_fe = fe;
@@ -1132,7 +1174,7 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     if (!st->c_init) return;
     st->c_active = bp_accept;
     if (bp_accept && gate && st->misses <= 2) {
-#if (CVS_BURST_PAIR + 0) >= 2
+#if (CVS_BURST_PAIR + 0) == 2
         /* the two-line mean is the reference; the burst is on -U */
         const float mn = cvs_sqrtf(bp_mr * bp_mr + bp_mi * bp_mi);
         if (mn < 1e-6f) return;
@@ -1229,7 +1271,7 @@ static void colour_render(cvbs_stream_t *st, double e)
 #if CVS_AAMP
     if ((st->r7 & CVS_R7_AAMP) && st->acc_n > 0) pll_amp_now = st->acc_amp;   /* CVS_AAMP: the projected burst amplitude; not seeded yet: the PLL's */
 #endif
-#if (CVS_BURST_PAIR + 0) >= 2
+#if (CVS_BURST_PAIR + 0) == 2
     pll_amp_now = st->bp_amp;                         /* tinkerglass's ACC: EMA of the accepted bursts */
 #endif
     acc_mul = (pll_amp_now > 0.025f) ? (0.15f / (pll_amp_now * shp)) : 1.0f;

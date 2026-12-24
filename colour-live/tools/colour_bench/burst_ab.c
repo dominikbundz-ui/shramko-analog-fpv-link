@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * burst_ab: A/B of the colour killer and burst reference of the live decoder (colour-live/source/daemon_c1/stream/
  * cvbs_stream.c), CVS_BURST_PAIR 0 (AnalG3N's PLL killer, the default) against 1 / 2 (tinkerglass-mod-analog's burst
- * agreement of consecutive lines). PC only; nothing here talks to a device.
+ * agreement of consecutive lines) and 3 (as 1, plus tinkerglass v0.9.0's NTSC switch from the burst smoothed over lines). PC only; nothing here talks to a device.
  *
  * Two inputs:
  *   synthetic  525-line interlaced NTSC, SMPTE 75 % bars, burst on -U at --burst x the standard 40 IRE p-p (1 = 20 IRE

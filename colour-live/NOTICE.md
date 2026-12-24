@@ -21,7 +21,9 @@ It contains code under GPL-3.0-or-later (AnalG3N), combined with ours under AGPL
   `CVS_BURST_PAIR` 1 / 2 in `source/daemon_c1/stream/cvbs_stream.c` (burst agreement of consecutive lines, votes, the
   two-line reference, the ACC EMA) is re-implemented after `view/fm_cvbs_demod.c` at commit
   `8f1d34b22454f5da540c87a46fb7d7d121500d7b`, a file marked MIT, Copyright (c) 2026 LAP87 and contributors (OpenDJI
-  `sdr/`); same licence text as `LICENSES/OpenDJI-MIT.txt`. No file copied. See
+  `sdr/`); same licence text as `LICENSES/OpenDJI-MIT.txt`. `CVS_BURST_PAIR` 3 adds the NTSC smoothed-burst switch of
+  the same file at commit `bae86d2436886f311a7defcb132ba024c169c86f` (v0.9.0; introduced by MacieGx in `cb0e9f0`),
+  still marked MIT, same holder. No file copied. See
   `docs/reports/20-colour/burst-pair-killer.md`.
 - OpenDJI, https://github.com/LAP87/OpenDJI: MIT License, Copyright (c) 2026 LAP87 (`LICENSES/OpenDJI-MIT.txt`).
 - natartos, https://github.com/grom-labs/natartos: Copyright (c) 2026 grom-labs, AGPL-3.0 (`LICENSES/natartos-NOTICE.txt`).

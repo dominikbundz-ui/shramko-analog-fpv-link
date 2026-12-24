@@ -181,6 +181,12 @@ struct cvbs_stream {
     uint64_t bp_fe;                  /* its H edge (internal sample index) */
     int32_t  bp_valid, bp_vote;      /* last phasor usable; votes for colour, 0 .. CVS_BP_VOTE_MAX */
     float    bp_amp;                 /* EMA of the accepted bursts' amplitude (span units), for ACC in mode 2 */
+#if (CVS_BURST_PAIR + 0) == 3
+    float    kb_r, kb_i, kb_amp;     /* mode 3 (tinkerglass @ bae86d2): burst smoothed over lines, its mean |A| */
+    float    kb_wr, kb_wi;           /* mean line-to-line turn of the burst */
+    uint64_t kb_fe;                  /* H edge of the last smoothed line */
+    int32_t  kb_on;                  /* smoothed-burst colour switch (on > 0.6, off < 0.4 coherence) */
+#endif
 #endif
     uint64_t s_colour_rows;          /* rows delivered with uv_on = 1 */
     uint8_t  uv[CVBS_STREAM_W];
