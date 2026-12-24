@@ -4,8 +4,10 @@ Today's decoder ([`../cvbs_snap`](../cvbs_snap/README.md)) takes snapshots of th
 picture, but a line reaches the screen on average about 0.2–0.33 s after it was on air (modelled in
 [LATENCY-HUNT.md](../../docs/latency/LATENCY-HUNT.md) §1; not measured yet). Every open low-latency system we
 surveyed ([PRIOR-ART.md](../../docs/latency/PRIOR-ART.md)) streams instead. This folder holds the contract of the
-streaming path, so that several people and agents can build its parts in parallel. So far it is headers only; no
-part is built yet.
+streaming path, so that several people and agents can build its parts in parallel. The decoder that release v0.3.1
+runs is here as [`cvbs_stream.c`](cvbs_stream.c) (exported unchanged from `release/v0.3.1/source/daemon_r13gw/stream/`,
+then developed here), with a host replay ([`cvs_replay.c`](cvs_replay.c)). Its line and field flywheel from
+tinkerglass, decoder bit `TGFLY`, and how it was measured: [FLYWHEEL.md](FLYWHEEL.md).
 
 ```
 Sparrow2 radio ring ──► Cortex-M7 hook ──USB 3.0──► s2_sdr_daemon (A55) ──shared memory──► sdr_plane_out ──► VIDEO0 plane ──► panel
