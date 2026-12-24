@@ -37,11 +37,15 @@ DATA = os.path.join(ROOT, "demod", "data")
 OFF_SAMPLES = 8          # SYNC.md: "more than 8 samples (about 6 pixels) off the grid" (at 15.36 MS/s)
 BAD_LINES_FIELD = 10     # SYNC.md: "a field is bad with more than 10 bad lines"
 
-# configurations compared: the decoder bits (cvbs_stream_r7)
+# configurations compared: the decoder bits (cvbs_stream_r7) and compile-time switches of cvbs_stream.c.
+# TGFLY rev 1 = the tinkerglass 8f1d34b rules (as first ported, 2026-12-18); rev 2 = tinkerglass v0.9.0 (c48da07: calmer
+# loop after 64 lines, vertical interval left out, edge from the line's own levels; 356da85: standard's period kept).
 CONFIGS = [
-    ("v0.3.1 (dec7=64 GAPW)", 0x40),
-    ("v0.3.1 clean bits (0x7f)", 0x7f),
-    ("+ TGFLY (0x80|0x40)", 0xC0),
+    ("v0.3.1 (dec7=64 GAPW)", 0x40, ()),
+    ("v0.3.1 clean bits (0x7f)", 0x7f, ()),
+    ("+ TGFLY rev 1 (8f1d34b)", 0xC0, ("-DCVS_TG_REV=1",)),
+    ("+ TGFLY rev 2, slicer edge", 0xC0, ("-DCVS_TG_OWN=0",)),
+    ("+ TGFLY rev 2 (v0.9.0)", 0xC0, ()),
 ]
 
 # synthetic scenarios: NTSC, single lane, 15.36 MS/s, a camera 20 ppm off. Args of gen_iq.py.
@@ -53,6 +57,12 @@ SCENARIOS = [
     ("stream holes x20", ["--cn-a", "16", "--holes", "20"]),
     ("edge of range", ["--cn-a", "7", "--clicks", "800", "--fades", "2", "--fade-depth", "12"]),
     ("5 transmitter restarts", ["--cn-a", "12", "--clicks", "200", "RESTARTS=5"]),
+    # tinkerglass SYNC.md 2026-12-20: a real camera's level swings ~0.85 sync heights per field (AC coupling)
+    ("level sway 0.85, strong (25 dB)", ["--cn-a", "25", "--sway", "0.85"]),
+    ("level sway 0.85, weak (9 dB)", ["--cn-a", "9", "--sway", "0.85"]),
+    ("level sway 0.85, 5 dB", ["--cn-a", "5", "--sway", "0.85"]),
+    # tinkerglass test/sync_test.c (c48da07): the vertical interval's pulses 0.5 us late bent the top of the picture
+    ("vertical interval 0.5 us late", ["--cn-a", "25", "--vi-late", "0.5"]),
 ]
 
 
@@ -63,10 +73,12 @@ def compiler():
     return [sys.executable, "-m", "ziglang", "cc"]
 
 
-def build(tmp):
-    exe = os.path.join(tmp, "cvs_replay")
-    subprocess.run(compiler() + ["-std=c99", "-O2", "-I", HERE, "-o", exe, os.path.join(HERE, "cvs_replay.c"),
-                                 os.path.join(HERE, "cvbs_stream.c"), "-lm"], check=True)
+def build(tmp, defines=()):
+    exe = os.path.join(tmp, "cvs_replay" + "".join(d.replace("-D", "_").replace("=", "") for d in defines))
+    if not os.path.exists(exe):
+        subprocess.run(compiler() + ["-std=c99", "-O2"] + list(defines) + ["-I", HERE, "-o", exe,
+                                     os.path.join(HERE, "cvs_replay.c"), os.path.join(HERE, "cvbs_stream.c"), "-lm"],
+                       check=True)
     return exe
 
 
@@ -103,14 +115,19 @@ def replay(exe, d, fs, bits, tmp, gaps=None, chunk=4096):
                 f.write(f"{at} {ln}\n")
         args.append(g)
     out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
-    lines, stats = [], {}
+    lines, stats, frac = [], {}, []
     for ln in out.splitlines():
         p = ln.split()
         if p[0] == "L":
             lines.append((int(p[1]), int(p[2]), int(p[3]), int(p[4])))
+            if len(p) > 5:
+                frac.append(float(p[5]))
         elif p[0] == "S":
             stats.update(kv.split("=") for kv in p[1:])
-    return np.array(lines, dtype=np.int64).reshape(-1, 4), stats
+    dec = np.array(lines, dtype=np.int64).reshape(-1, 4)
+    # the line starts to a fraction of a sample (development decoder): replay.frac, not part of the int array
+    replay.frac = np.array(frac) if len(frac) == len(dec) and len(dec) else None
+    return dec, stats
 
 
 # ---------------- synthetic ----------------
@@ -166,7 +183,7 @@ def truth_arrays(tr):
                 excused=t[:, 7].astype(int)), holes
 
 
-def score_synth(dec, T, L, bias):
+def score_synth(dec, T, L, bias, frac=None):
     res = dict(lines=0, wrong_row=0, off=0, bad_fields=0, fields=0, delivered_ok=0, active_rows=0, err=[])
     act = (T["row"] >= 0) & (T["excused"] == 0)
     fa_all = np.unique(T["field_abs"][act])
@@ -174,7 +191,7 @@ def score_synth(dec, T, L, bias):
     res["active_rows"] = int(act.sum())
     if len(dec) == 0:
         return res
-    s = dec[:, 0].astype(np.float64)
+    s = dec[:, 0].astype(np.float64) + (frac if frac is not None else 0.0)
     j = np.clip(np.searchsorted(T["sidx"], s), 1, len(T["sidx"]) - 1)
     j = np.where(np.abs(T["sidx"][j - 1] - s) < np.abs(T["sidx"][j] - s), j - 1, j)
     err = s - T["sidx"][j] - bias
@@ -188,6 +205,20 @@ def score_synth(dec, T, L, bias):
     res["off"] = int(off.sum())
     res["delivered_ok"] = int((~bad).sum())
     res["err"] = err[~wrong].tolist()
+    # tinkerglass SYNC.md / test/sync_test.c (c48da07) measures: jitter from line to line, and the bend of the picture
+    # (mean line start per 10-row band, max - min). Here: rms of the error difference of neighbouring true lines, both
+    # good, to a fraction of a sample (the decoder's own line start, not the rounded sample_index); and the 10-row band means of the error over rows 10..229 of all fields, max - min.
+    good = ~bad
+    jj, ee, rr = j[good], err[good], row[good]
+    nb = np.diff(jj) == 1
+    res["l2l"] = round(float(np.sqrt(np.mean(np.diff(ee)[nb] ** 2))), 3) if nb.sum() > 10 else None
+    band = rr // 10
+    means = [float(np.mean(ee[band == b])) for b in range(1, 23) if (band == b).sum() >= 20]
+    res["sway"] = round(max(means) - min(means), 2) if len(means) >= 10 else None
+    # the top of the picture against the rest (sync_test.c loose_vertical_interval: field lines 20-29 against 150-249;
+    # NTSC rows start at field line 17)
+    top, rest = (rr >= 3) & (rr < 13), (rr >= 133) & (rr < 233)
+    res["top"] = round(float(np.mean(ee[top]) - np.mean(ee[rest])), 2) if top.sum() > 20 and rest.sum() > 20 else None
     fa = T["field_abs"][j]
     for f in np.unique(fa):
         if int(bad[fa == f].sum()) > BAD_LINES_FIELD:
@@ -206,14 +237,14 @@ def run_synth(exe, tmp, duration, seed, quick):
         fs = tr["runs"][0]["fs"]
         L = fs / tr["line_rate_hz"]
         row = dict(scenario=name, args=" ".join(extra), duration_s=duration, configs={})
-        for cname, bits in CONFIGS:
-            dec, st = replay(exe, d, fs, bits, tmp, gaps=holes)
+        for cname, bits, defs in CONFIGS:
+            dec, st = replay(build(tmp, defs), d, fs, bits, tmp, gaps=holes)
             if bias is None:                   # the decoder's constant edge offset, from the clean run
-                s = dec[:, 0].astype(np.float64)
+                s = dec[:, 0].astype(np.float64) + (replay.frac if replay.frac is not None else 0.0)
                 j = np.clip(np.searchsorted(T["sidx"], s), 1, len(T["sidx"]) - 1)
                 j = np.where(np.abs(T["sidx"][j - 1] - s) < np.abs(T["sidx"][j] - s), j - 1, j)
                 bias = float(np.median(s - T["sidx"][j]))
-            r = score_synth(dec, T, L, bias)
+            r = score_synth(dec, T, L, bias, replay.frac)
             e = np.array(r.pop("err")) if r["lines"] else np.zeros(0)
             r["jitter_rms"] = round(float(np.sqrt(np.mean(e[np.abs(e) <= OFF_SAMPLES] ** 2))), 2) if len(e) else None
             r["stats"] = st
@@ -265,11 +296,12 @@ def run_recordings(exe, tmp):
         d = read_iq(os.path.join(DATA, fn), layout, lane)
         g = grid_edges(d, fs)
         row = dict(file=fn, lane=str(lane), grid=g, configs={})
-        for cname, bits in CONFIGS:
-            dec, st = replay(exe, d, fs, bits, tmp)
-            r = dict(lines=int(len(dec)), wrong_row=0, off=0, jitter_rms=None, stats=st)
+        for cname, bits, defs in CONFIGS:
+            dec, st = replay(build(tmp, defs), d, fs, bits, tmp)
+            r = dict(lines=int(len(dec)), wrong_row=0, off=0, jitter_rms=None, straight_rms=None, stats=st)
+            sx = dec[:, 0].astype(np.float64) + (replay.frac if replay.frac is not None else 0.0)
             if g and len(dec):
-                x = (dec[:, 0] - g["t0"]) / g["L"]
+                x = (sx - g["t0"]) / g["L"]
                 n = np.round(x).astype(int)
                 err = (x - n) * g["L"]
                 off = np.abs(err) > OFF_SAMPLES
@@ -280,6 +312,14 @@ def run_recordings(exe, tmp):
                 r["off"] = int((off & ~wrong).sum())
                 e = err[~wrong & ~off]
                 r["jitter_rms"] = round(float(np.sqrt(np.mean((e - np.median(e)) ** 2))), 2) if len(e) else None
+                # truth-free: the decoder's line starts against their own straight line (start and period of their
+                # own; the camera runs on a crystal). Unlike the slicer grid this does not count a period that the
+                # decoder has not settled in the clip's ~170 lines as error.
+                if len(e) > 20:
+                    nn = n[~wrong & ~off].astype(np.float64)
+                    A = np.vstack([nn, np.ones_like(nn)]).T
+                    sol, *_ = np.linalg.lstsq(A, sx[~wrong & ~off], rcond=None)
+                    r["straight_rms"] = round(float(np.std(sx[~wrong & ~off] - A @ sol)), 2)
             row["configs"][cname] = r
         out.append(row)
     return out
@@ -287,20 +327,21 @@ def run_recordings(exe, tmp):
 
 def table(synth, rec):
     lines = ["### Synthetic (gen_iq.py, NTSC, 15.36 MS/s, 20 ppm camera; exact truth)", "",
-             "| Scenario | Fields | Config | Bad fields | Lines drawn | Wrong row | Off > 8 samples | Jitter rms | Good lines / active rows |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| Scenario | Fields | Config | Bad fields | Lines drawn | Wrong row | Off > 8 samples | Jitter rms | Line to line | Sway | Top | Good lines / active rows |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for s in synth:
         for cname, r in s["configs"].items():
             lines.append(f"| {s['scenario']} | {r['fields']} | {cname} | **{r['bad_fields']}** | {r['lines']} | "
-                         f"{r['wrong_row']} | {r['off']} | {r['jitter_rms']} | {r['delivered_ok']} / {r['active_rows']} |")
+                         f"{r['wrong_row']} | {r['off']} | {r['jitter_rms']} | {r.get('l2l')} | {r.get('sway')} | {r.get('top')} | "
+                         f"{r['delivered_ok']} / {r['active_rows']} |")
     lines += ["", "### Recordings in demod/data (each < 1 field: lines only)", "",
-              "| File | Lane | Grid edges | Config | Lines drawn | Wrong row | Off > 8 samples | Jitter rms |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| File | Lane | Grid edges | Config | Lines drawn | Wrong row | Off > 8 samples | Jitter rms (slicer grid) | Own straight line rms |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for s in rec:
         ge = s["grid"]["n_edges"] if s["grid"] else "no grid"
         for cname, r in s["configs"].items():
             lines.append(f"| {s['file']} | {s['lane']} | {ge} | {cname} | {r['lines']} | {r['wrong_row']} | "
-                         f"{r['off']} | {r['jitter_rms']} |")
+                         f"{r['off']} | {r['jitter_rms']} | {r.get('straight_rms')} |")
     return "\n".join(lines)
 
 

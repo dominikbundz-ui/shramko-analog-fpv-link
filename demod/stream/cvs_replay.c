@@ -11,7 +11,8 @@
  * GAPS_FILE optional text file, one "file_sample dropped_samples" per line, ascending: before file sample
  *           `file_sample` the sample_index jumps by `dropped_samples` (a hole in the stream)
  *
- * Prints one line per decoded active line: "L sample_index row field flags", then "S key=value ..." with the
+ * Prints one line per decoded active line: "L sample_index row field flags [frac]" (frac: the line start's fraction
+ * of a sample against sample_index, development decoder only), then "S key=value ..." with the
  * decoder's counters. sample_index is the decoder's absolute index (file sample + the holes before it).
  */
 #define _POSIX_C_SOURCE 199309L
@@ -27,7 +28,13 @@ static void on_line(void *ctx, int row, int field, const uint8_t *luma, uint64_t
 {
     (void)ctx;
     (void)luma;
+#ifdef CVS_R7_TGFLY                                    /* not in the release v0.3.1 decoder */
+    /* the line start to a fraction of a sample: sync_index is the decoder's e_fit rounded */
+    const double e = g_st.e_fit;
+    printf("L %llu %d %d %u %.4f\n", (unsigned long long)sync_index, row, field, flags, e - (double)(long long)(e + 0.5));
+#else
     printf("L %llu %d %d %u\n", (unsigned long long)sync_index, row, field, flags);
+#endif
 }
 
 int main(int argc, char **argv)
@@ -84,6 +91,7 @@ int main(int argc, char **argv)
 #ifdef CVS_R7_TGFLY                                    /* not in the release v0.3.1 decoder */
     printf("S tg_rephase=%llu tg_giveup=%llu tg_vreject=%llu edge_miss=%llu\n", (unsigned long long)g_st.s_tg_rephase,
            (unsigned long long)g_st.s_tg_giveup, (unsigned long long)g_st.s_tg_vreject, (unsigned long long)g_st.s_edge_miss);
+    printf("S tg_own=%llu tg_vert=%llu\n", (unsigned long long)g_st.s_tg_own, (unsigned long long)g_st.s_tg_vert);
 #endif
     free(ph);
     return 0;

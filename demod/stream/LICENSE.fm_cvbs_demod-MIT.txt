@@ -1,6 +1,8 @@
 The TGFLY flywheel in cvbs_stream.c (tg_clamp, tg_edge, the TGFLY branch of v_event and the CVS_TG_* constants) is
 adapted from view/fm_cvbs_demod.c of tinkerglass-mod-analog, commit 8f1d34b22454f5da540c87a46fb7d7d121500d7b
-(https://github.com/tinkerglass-org/tinkerglass-mod-analog). That file carries this licence:
+(https://github.com/tinkerglass-org/tinkerglass-mod-analog); its rev 2 (tg_own_edge, tg_in_vertical, the calmer loop
+and the standard's period hold) from the same file at commit bae86d2436886f311a7defcb132ba024c169c86f (v0.9.0; the
+rules from commits c48da07 and 356da85), which carries the same licence notice. That file carries this licence:
 
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 LAP87 and contributors (https://github.com/LAP87/OpenDJI, sdr/)

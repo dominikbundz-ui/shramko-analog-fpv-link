@@ -31,6 +31,10 @@ writer `sdr_plane_out.c`).
 `8f1d34b22454f5da540c87a46fb7d7d121500d7b`. The flywheel of its `view/fm_cvbs_demod.c` (`h_window`, `p_clamp`,
 `sync_event`, `h_relock`, `field_sync`; measured in its `SYNC.md`) is adapted into the decoder bit `TGFLY` of
 [`demod/stream/cvbs_stream.c`](demod/stream/cvbs_stream.c), see [`demod/stream/FLYWHEEL.md`](demod/stream/FLYWHEEL.md).
+Updated on 2026-12-24 to the same file at commit `bae86d2436886f311a7defcb132ba024c169c86f` (v0.9.0): `own_edge`,
+`in_vertical` and the calmer loop of commit `c48da07` (Benedikt Kleiner), the standard's period hold of `356da85`
+(MacieGx). The file's licence and notice are unchanged at that commit. (Since `8f1d34b` upstream's `hook/hook.c` also
+carries GPL-3.0-or-later parts from OpenN3Display; nothing of `hook/` is taken here.)
 That file is **MIT**, `Copyright (c) 2026 LAP87 and contributors` (it starts from OpenDJI); its notice is kept in
 [`demod/stream/LICENSE.fm_cvbs_demod-MIT.txt`](demod/stream/LICENSE.fm_cvbs_demod-MIT.txt). The rest of tinkerglass is
 AGPL-3.0-or-later (`NOTICE`: "tinkerglass — mod platform for DJI Goggles 3, Copyright (c) 2026 Zuim"), based on toolya

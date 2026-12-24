@@ -49,6 +49,12 @@ Generated `.iq` files are not committed (root `.gitignore`).
   `--scan-low-db` down, dead = no signal), explicit FM clicks (`--clicks`/s: 2π phase slips spread over ~2 samples),
   receiver noise to `--cn` dB in a `--rx-bw` receive band (fixed absolute level, so a fade or the low state lowers
   C/N), static I/Q imbalance, DC, 12-bit rails at ±2047.
+- **Level sway** (`--sway`, default 0 = off, files byte-identical to before): an AC-coupled camera's level, blanking
+  and sync tip together, swings once per field as a sinusoid, `--sway` sync heights peak to peak (tinkerglass SYNC.md
+  measured about 0.85 on a real NTSC camera, 2026-12-20). Timing is untouched, so the truth stays exact.
+- **Late vertical interval** (`--vi-late` µs, default 0 = off): every pulse of a line with an equalising or broad
+  half comes that much late, as tinkerglass's `test/sync_test.c` (c48da07) models a camera that times its vertical
+  interval loosely. The truth keeps the nominal times; those lines are no active rows, so scoring is not affected.
 - **Overload** grows with the instantaneous input level above `--knee` (1300): extra phase imbalance (18° at the
   knee + 4°/dB, ≤ 64°) and amplitude imbalance (0.5 dB + 0.2 dB/dB): the broken quadrature; intermodulation noise
   that follows the signal (C/N 11 dB at the knee, −2 dB/dB); tanh compression of each ADC component.

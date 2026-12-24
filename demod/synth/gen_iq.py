@@ -74,7 +74,8 @@ def window(u, a, b, w=EDGE_US):
 class Video:
     """luma (and optional chroma) of the test pattern, in IRE above blanking, as a function of source time (s)"""
 
-    def __init__(self, std, pattern, line0, ppm):
+    def __init__(self, std, pattern, line0, ppm, vi_late=0.0):
+        self.vi_late = vi_late                               # us the vertical interval's pulses come late (0 = on time)
         self.s = STANDARDS[std]
         self.std = std
         self.pattern = pattern
@@ -119,6 +120,10 @@ class Video:
             h0 = self.htype[2 * n]
             h1 = self.htype[2 * n + 1]
             half_us = T * 1e6 / 2.0
+            if self.vi_late:
+                # a camera that times the vertical interval's pulses loosely: every pulse of a line with an
+                # equalising or broad half comes vi_late us late (tinkerglass test/sync_test.c, c48da07)
+                uu = np.where((h0 >= 2) | (h1 >= 2), uu - self.vi_late, uu)
             sync = (np.where(h0 == 0, window(uu, 0.0, s["hs"]), 0.0)
                     + np.where(h0 == 2, window(uu, 0.0, s["eq"]), 0.0)
                     + np.where(h0 == 3, window(uu, 0.0, s["broad"]), 0.0)
@@ -240,7 +245,7 @@ def generate(a):
     nlanes = 2 if a.layout == "pair" else 1
     rng = np.random.default_rng([a.seed, 1])
     line0 = a.start_line if a.start_line is not None else float(rng.uniform(0, std["nl"]))
-    vid = Video(a.standard, a.pattern, line0, a.ppm)
+    vid = Video(a.standard, a.pattern, line0, a.ppm, a.vi_late)
     runs, holes = build_timeline(a)
     lanes = [lane_params(a, i) for i in range(nlanes)]
     carrier = [float(rng.uniform(0, 2 * np.pi)) for _ in range(nlanes)]
@@ -328,7 +333,13 @@ def generate(a):
             k = np.arange(c0, c1 + 1, dtype=np.float64)
             t = t0 + k * dt                                # sample times, one extra for the phase step
             tm = t[:-1] + 0.5 * dt
-            f = BLANK_HZ + HZ_PER_IRE * vid.ire(tm)
+            v = vid.ire(tm)
+            if a.sway:
+                # AC-coupled camera: the whole level (blanking and sync tip with it) swings once per field, peak to
+                # peak a.sway sync heights (40 IRE); the timing is untouched, so the truth stays exact
+                fld = (tm / T + line0) / (0.5 * std["nl"])
+                v = v + 20.0 * a.sway * np.sin(2 * np.pi * fld)
+            f = BLANK_HZ + HZ_PER_IRE * v
             dphi = 2 * np.pi * f * dt
             ph = phase + np.concatenate(([0.0], np.cumsum(dphi[:-1])))
             phase = float(ph[-1] + dphi[-1]) % (2 * np.pi)
@@ -432,6 +443,10 @@ def main(argv=None):
     ap.add_argument("--scan", action="store_true", help="stock scan cycle: high/low/dead 40/20/40 %%")
     ap.add_argument("--scan-period", type=float, default=0.5)
     ap.add_argument("--scan-low-db", type=float, default=12.0)
+    ap.add_argument("--vi-late", type=float, default=0.0,
+                    help="us the pulses of the vertical interval come late (truth: the nominal times; 0 = off)")
+    ap.add_argument("--sway", type=float, default=0.0,
+                    help="AC-coupling level swing per field, peak to peak, in sync heights (0 = off)")
     a = ap.parse_args(argv)
     data, tr = generate(a)
     data.tofile(a.out)

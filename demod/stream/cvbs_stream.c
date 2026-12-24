@@ -12,7 +12,8 @@
  * TGFLY (decoder bit CVS_R7_TGFLY: tg_clamp, tg_edge, the TGFLY branch of v_event): the line and field flywheel of
  * tinkerglass-mod-analog, commit 8f1d34b8 (view/fm_cvbs_demod.c: h_window, p_clamp, sync_event, h_relock,
  * field_sync; SYNC.md; flywheel commits 72ff6b3, 83d0363), adapted to this decoder's per-line edge search: the
- * constants and rules are theirs, the code is restructured. That file is under the MIT licence,
+ * constants and rules are theirs, the code is restructured. Rev 2 (CVS_TG_REV 2, default; tg_own_edge, tg_in_vertical,
+ * the calmer loop, the standard's period hold): the same file at v0.9.0, commit bae86d2 (rules of c48da07, 356da85). That file is under the MIT licence,
  * Copyright (c) 2026 LAP87 and contributors; its notice is in LICENSE.fm_cvbs_demod-MIT.txt next to this file.
  * The rest of tinkerglass is AGPL-3.0-or-later (NOTICE: tinkerglass, Copyright (c) 2026 Zuim); see THIRD_PARTY.md.
  *
@@ -104,6 +105,40 @@
 #endif
 #ifndef CVS_TG_VCAND
 #define CVS_TG_VCAND  3      /* field syncs in a row at another phase before it is taken (one fewer when tg_q > 0.8) */
+#endif
+/* TGFLY rev 2: tinkerglass v0.9.0 (bae86d2; the rules from c48da07 "follow line syncs more calmly, and time them by
+   their own line's levels" and 356da85 "keep the line period of the detected standard after noise"): CVBS_H_ALPHA,
+   CVBS_H_BETA, CVBS_H_FAST(_ALPHA/_BETA), CVBS_STD_HOLD, EDGE_NEAR/PORCH/TIP/MOST, in_vertical, same values.
+   CVS_TG_REV 1 = the 8f1d34b rules (kept to measure the difference). */
+#ifndef CVS_TG_REV
+#define CVS_TG_REV 2
+#endif
+#ifndef CVS_TG_ALPHA2
+#define CVS_TG_ALPHA2 0.0625 /* rev 2, locked: share of a line sync's timing error taken into the line start */
+#endif
+#ifndef CVS_TG_BETA2
+#define CVS_TG_BETA2  0.004  /* ... and into the line period */
+#endif
+#ifndef CVS_TG_FAST
+#define CVS_TG_FAST   64     /* line syncs after a lock that keep CVS_TG_ALPHA / CVS_TG_BETA: the period is still rough */
+#endif
+#ifndef CVS_TG_STD_HOLD
+#define CVS_TG_STD_HOLD 8000 /* lines (0.5 s) after a long lock that the detected standard's line period is kept */
+#endif
+#ifndef CVS_TG_OWN
+#define CVS_TG_OWN 1         /* rev 2: time a line sync's edge from its own line's levels (0 = the slicer's crossing) */
+#endif
+#ifndef CVS_TG_VERT
+#define CVS_TG_VERT 1        /* rev 2: the vertical interval's pulses move nothing once the field phase is known */
+#endif
+#define CVS_TG_EDGE_NEAR  6     /* samples at 15.36 MS/s (scaled with the rate): the area's half width, */
+#define CVS_TG_EDGE_PORCH 18    /* how far back the front porch is averaged, */
+#define CVS_TG_EDGE_TIP   32    /* and how far on the sync tip (2.1 us) */
+#ifndef CVS_TG_EDGE_PASSES
+#define CVS_TG_EDGE_PASSES 2    /* ours: area passes (1 = tinkerglass's single area around the slicer's edge) */
+#endif
+#ifndef CVS_TG_EDGE_MOST
+#define CVS_TG_EDGE_MOST 10.0   /* ours: further from the slicer's edge than this, it is a click or no line sync (tinkerglass: 5; our slicer follows the level later) */
 #endif
 
 uint64_t (*cvbs_stream_clock_ns)(void) = 0;
@@ -418,17 +453,25 @@ static int pal_of_L(const cvbs_stream_t *st, double L)
     return dabs((double)st->fs_hz / L - 15625.0) < dabs((double)st->fs_hz / L - 15734.2657);
 }
 
-static double tg_clamp(const cvbs_stream_t *st, double L)
+static double tg_clamp(const cvbs_stream_t *st, double L, double at)
 {
-    /* tinkerglass p_clamp: within CVS_TG_PPM of the nearer standard's line period */
-    const double nom = pal_of_L(st, L) ? st->Ln_pal : st->Ln_ntsc, e = nom * CVS_TG_PPM * 1.0e-6;
+    /* tinkerglass p_clamp: within CVS_TG_PPM of the nearer standard's line period; rev 2: of the detected standard's
+       for CVS_TG_STD_HOLD lines after a long lock on it (pulses found in noise are often nearer the other's). Not for
+       ever: a camera of the other standard is detected only once locked to its own period. */
+#if CVS_TG_REV >= 2
+    const int hold = at < st->tg_hold_until;
+#else
+    const int hold = 0;
+    (void)at;
+#endif
+    const double nom = hold ? st->Lnom : (pal_of_L(st, L) ? st->Ln_pal : st->Ln_ntsc), e = nom * CVS_TG_PPM * 1.0e-6;
     return L < nom - e ? nom - e : (L > nom + e ? nom + e : L);
 }
 
 static void enter_track(cvbs_stream_t *st, double edge, double L)
 {
     if (st->r7 & CVS_R7_TGFLY) {
-        L = tg_clamp(st, L);
+        L = tg_clamp(st, L, edge);
         st->tg_q = 1.0f;
         st->tg_low = 0;
         st->tg_lines = 0;
@@ -548,26 +591,97 @@ static void h_lose(cvbs_stream_t *st, double E)
     hist_reset(st, st->acq_k);        /* the slicer level is measured again (rolling window) */
 }
 
-/* TGFLY: the line flywheel of tinkerglass-mod-analog (8f1d34b, view/fm_cvbs_demod.c sync_event / h_relock), on this
-   decoder's per-line edge event. Not used for the first edge after a hole with GAPW (that keeps do_edge's rule). */
+#if CVS_TG_REV >= 2
+/* TGFLY rev 2 (tinkerglass c48da07, own_edge): a line sync's falling edge from the line's own levels. The slicer's
+   crossing (the 1 us box mean against a threshold that follows the 9-line median, then 1/64 per line) moves with two
+   things that are no timing: the level, which an AC-coupled camera swings within every field while the threshold
+   follows lines late, and the picture's right edge, which the box smears over the front porch. Here: the front porch
+   averaged from CVS_TG_EDGE_PORCH to CVS_TG_EDGE_NEAR samples before the slicer's edge, the tip from CVS_TG_EDGE_NEAR to
+   CVS_TG_EDGE_TIP after it, and the area of the samples in between: a step from porch to tip at x leaves exactly
+   (x - first sample's start) * (porch - tip) above the tip level. Falls back to the slicer's edge when the samples are
+   not all there, the step is not a sane sync height, or the result is further than CVS_TG_EDGE_MOST from it. */
+static double tg_own_edge(cvbs_stream_t *st, double e)
+{
+    if (!st->sg_valid) return e;
+    const double u = (double)st->fs_hz / 15.36e6;
+    const int near = (int)(CVS_TG_EDGE_NEAR * u + 0.5), before = (int)(CVS_TG_EDGE_PORCH * u + 0.5),
+              after = (int)(CVS_TG_EDGE_TIP * u + 0.5);
+    /* the box mean Sbox(k) is centred on k + cofs (0 for an odd box width) */
+    const double cofs = 0.5 * (double)(st->W - 1) - (double)st->hb;
+    double at = e;
+    /* the area holds the step only when it lies within +-near of the centre: our slicer's threshold follows the level
+       later than tinkerglass's, so its crossing can be further off; then the area is taken again around the first
+       result (CVS_TG_EDGE_PASSES) */
+    for (int pass = 0; pass < CVS_TG_EDGE_PASSES; pass++) {
+        const int64_t c = ifl(at + cofs + 0.5);
+        if (near < 3 || c - before < (int64_t)st->valid_from + 1 || c + after > (int64_t)st->pos) return e;
+        const uint64_t cu = (uint64_t)c;
+        const double porch = (double)wsum(st, cu - (uint64_t)before, cu - (uint64_t)near) / (double)(before - near);
+        const double lo = (double)wsum(st, cu + (uint64_t)near, cu + (uint64_t)after) / (double)(after - near);
+        const double area = (double)wsum(st, cu - (uint64_t)near, cu + (uint64_t)near), h = porch - lo;
+        if (h <= 0.0 || h < 0.5 * (double)st->sync_glob || h > 1.5 * (double)st->sync_glob) return e;
+        /* sample i covers i - 1/2 .. i + 1/2 */
+        const double x = (double)(c - near) - 0.5 + (area - 2.0 * (double)near * lo) / h - cofs;
+        const int inside = dabs(x + cofs - (double)c) <= 0.5 * (double)near;
+        at = x;
+        if (inside) break;
+    }
+    const double most = CVS_TG_EDGE_MOST * u;
+    if (at - e > most || e - at > most) return e;
+    st->s_tg_own++;
+    return at;
+}
+
+/* TGFLY rev 2 (tinkerglass c48da07, in_vertical): once the field phase is known, the line is in the vertical interval
+   (field lines < 10, counted from where the field sync was found, or in the last 5 before the next one). Cameras time
+   those pulses loosely: half a microsecond late, they bent the top of the picture by 0.7 samples (tinkerglass). */
+static int tg_in_vertical(const cvbs_stream_t *st)
+{
+    if (!st->v_locked) return 0;
+    const int64_t NL = st->NL;
+    const int64_t rem = (int64_t)(((uint64_t)st->ln_abs + st->v_off) % (uint64_t)NL);
+    const int64_t rin = rem >= (NL + 1) / 2 ? rem - (NL - 1) / 2 : rem;   /* as in do_line: line within field, V at 0 */
+    return rin < 10 || (double)rin > 0.5 * (double)NL - 5.0;
+}
+#endif
+
+/* TGFLY: the line flywheel of tinkerglass-mod-analog (8f1d34b, view/fm_cvbs_demod.c sync_event / h_relock; rev 2:
+   v0.9.0), on this decoder's per-line edge event. Not used for the first edge after a hole with GAPW (that keeps
+   do_edge's rule). */
 static void tg_edge(cvbs_stream_t *st)
 {
     const double E = st->E, win = CVS_TG_WIN_US * st->us;
     double best = 0.0;
     int found = edge_near(st, E - st->R, E + st->R, E, 0.0, 0.0, 0.0, &best) && dabs(best - E) <= win;
     if (found) {
-        const double err = best - E;
         /* in noise a pulse lands in the window now and then: the loop follows only as far as the pulses keep coming
            (tg_q, the share of recent lines that had one); pure noise lands there on some 30 % of lines, unevenly:
            below half, nothing moves */
         st->tg_q += (1.0f - st->tg_q) * (1.0f / 16.0f);
+#if CVS_TG_REV >= 2
+        /* the slicer said it is a line sync in the window; its timing is taken from the line's own levels */
+        const double err = (CVS_TG_OWN ? tg_own_edge(st, best) : best) - E;
+        const int vert = CVS_TG_VERT && tg_in_vertical(st);
+        if (vert) st->s_tg_vert++;
+        const double g = st->tg_q > 0.5f && !vert ? 2.0 * (double)st->tg_q - 1.0 : 0.0, q2 = g * g;
+        /* calmer once locked; the first CVS_TG_FAST after a lock as before, as the period is still rough */
+        const int fast = st->tg_lines < CVS_TG_FAST;
+        const double alpha = fast ? CVS_TG_ALPHA : CVS_TG_ALPHA2, beta = fast ? CVS_TG_BETA : CVS_TG_BETA2;
+#else
+        const double err = best - E;
         const double g = st->tg_q > 0.5f ? 2.0 * (double)st->tg_q - 1.0 : 0.0, q2 = g * g;
-        st->e_fit = E + CVS_TG_ALPHA * q2 * err;
+        const double alpha = CVS_TG_ALPHA, beta = CVS_TG_BETA;
+#endif
+        st->e_fit = E + alpha * q2 * err;
         /* the period is the camera's crystal: learnt fast after a lock, then over some hundred lines */
         if (st->tg_lines < 1024) st->tg_lines++;
-        double b = CVS_TG_BETA * 32.0 / (double)(32 + st->tg_lines);
-        if (b < CVS_TG_BETA / 16.0) b = CVS_TG_BETA / 16.0;
-        st->L = tg_clamp(st, st->L + b * q2 * q2 * err);
+#if CVS_TG_REV >= 2
+        else if (dabs(st->L - st->Lnom) < 0.001 * st->Lnom)
+            st->tg_hold_until = E + (double)CVS_TG_STD_HOLD * st->L;
+#endif
+        double b = beta * 32.0 / (double)(32 + st->tg_lines);
+        if (b < beta / 16.0) b = beta / 16.0;
+        st->L = tg_clamp(st, st->L + b * q2 * q2 * err, E);
         st->misses = 0;
         st->n_since = 1;
         st->big_err = 0;
@@ -687,7 +801,7 @@ static void do_edge(cvbs_stream_t *st)
         st->n_since = 1;
         double lo = 0.97 * st->Lnom, hi = 1.03 * st->Lnom;
         st->L = L < lo ? lo : (L > hi ? hi : L);
-        if (st->r7 & CVS_R7_TGFLY) { st->L = tg_clamp(st, st->L); st->tg_cand = 0; }
+        if (st->r7 & CVS_R7_TGFLY) { st->L = tg_clamp(st, st->L, E); st->tg_cand = 0; }
         st->misses = 0;
         st->edge_small = dabs(err) <= 2.0;
     } else {

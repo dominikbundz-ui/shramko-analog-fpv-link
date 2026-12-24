@@ -135,6 +135,9 @@ struct cvbs_stream {
     float    tg_cand_err;            /* their mean offset from the predicted line start, samples */
     int64_t  tg_cand_ln;             /* ln_abs of the last of them */
     uint64_t s_tg_rephase, s_tg_giveup, s_tg_vreject;
+    /* TGFLY rev 2 (tinkerglass c48da07 / 356da85, 2026-12-24; appended) */
+    double   tg_hold_until;          /* internal index until which the detected standard's line period is kept */
+    uint64_t s_tg_own, s_tg_vert;    /* edges timed from the line's own levels; lines in the vertical interval */
 };
 
 /* Round 7 robustness bits (cvbs_stream_r7, read at init and at every restart; 0 = the round-6 decoder):
@@ -182,7 +185,17 @@ struct cvbs_stream {
  *     drops the field phase, so the next field sync sets it at once;
  *   - field: a field sync at another phase is taken only when CVS_TG_VCAND in a row agree on it (one fewer when
  *     tg_q > 0.8); the slicer level is learnt only from lines whose sync was found.
- *   GAPW (the first edge after a hole) is kept as it is. */
+ *   GAPW (the first edge after a hole) is kept as it is.
+ * TGFLY rev 2 (CVS_TG_REV 2, the default; tinkerglass v0.9.0 bae86d2, rules from c48da07 and 356da85):
+ *   - locked, a line sync moves the line start by CVS_TG_ALPHA2 (1/16) and the period by CVS_TG_BETA2 (0.004) of its
+ *     error; the first CVS_TG_FAST (64) after a lock keep CVS_TG_ALPHA / CVS_TG_BETA, so locking on is as before;
+ *   - once the field phase is known, the vertical interval's pulses (frame lines < 10 of a field and the last 5 before
+ *     the next field sync) move nothing;
+ *   - a line sync's edge inside the window is timed from its own line's levels (tg_own_edge: the area between the
+ *     front porch and the sync tip), not from the slicer's crossing; the slicer still decides whether it is one;
+ *   - for CVS_TG_STD_HOLD lines (0.5 s) after a long lock near the detected standard's period, the period clamp keeps
+ *     that standard instead of the nearer one (a lock taken in noise often ran on the other standard's period).
+ *   CVS_TG_REV 1 builds the 8f1d34b rules above only (for A/B). */
 #define CVS_R7_TGFLY   0x80u
 #ifndef CVS_FLY_N
 #define CVS_FLY_N 4
