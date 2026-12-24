@@ -28,6 +28,25 @@ python -X utf8 -I tools/recon/goggles_recon.py --serial <ADB_SERIAL> --out /u/DJ
 It refuses to run unless the device reports model `e3t_zv902` (Goggles 3), so you cannot point it at the wrong
 device by accident (`--force-model` overrides, for your own other unit).
 
+## `lk_fastboot_recon.py` — read-only LK-fastboot observation (Phase O1)
+
+Answers the first, read-only half of the research question that gates unlocking *other* HD systems on Goggles 3:
+does the Sparrow2 Little Kernel (LK) fastboot enforce an image signature, or accept arbitrary images? (See
+[../../docs/open-ofdm/60-unlock-hd-research-plan.md](../../docs/open-ofdm/60-unlock-hd-research-plan.md).)
+
+**It is read-only.** It runs only `fastboot getvar ...` / `fastboot devices`; a hard guard refuses every write or
+reboot verb (`flash`, `erase`, `boot`, `oem`, `reboot`, …), and there is no code path that writes to the radio.
+It does **not** bring the radio into LK (that is the external, RAM-only OpenDJI bring-up) and it does **not**
+perform the accept/reject signature probe — that is a device WRITE and belongs in a separate, backup-gated tool.
+
+```bash
+python -X utf8 -I tools/recon/lk_fastboot_recon.py --dry-run
+python -X utf8 -I tools/recon/lk_fastboot_recon.py --serial <FASTBOOT_SERIAL> --out /u/DJI/lk-out
+```
+
+Requires `--serial` (from `fastboot devices`) for a real run — it will not pick a device (two DJI units can share
+a VID:PID). The guard is covered by `tests/test_lk_fastboot_guard.py`. Status: **scaffold, not yet run on hardware.**
+
 ## What to send
 
 A test report is one of the most useful contributions. Run `--dry-run` to see the commands, run the real scan on

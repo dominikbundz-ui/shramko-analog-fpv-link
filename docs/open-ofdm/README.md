@@ -76,5 +76,8 @@ PLL writes; process-memory patches; and on N3 a `/vendor` binary).
 
 - **Collected & verified:** platform, analog mod (source-read), OFDM branch (source-read), Visor (press),
   related projects, hardware model, lineage, community Discord.
+- **Tooling added:** `tools/recon/lk_fastboot_recon.py` — read-only LK `getvar` observation for research action #1
+  (dry-run-validated, guard-tested; needs an on-device run).
 - **Open:** the signature-check question (#1 above); build-number alignment on our unit; per-HD-system decoder
-  feasibility; the queued *Signal Processing* paper (see [`90-sources.md`](90-sources.md), not yet resolved).
+  feasibility. The queued *Signal Processing* paper is **resolved** (optical-wireless OFDM — not relevant;
+  [`90-sources.md`](90-sources.md)).

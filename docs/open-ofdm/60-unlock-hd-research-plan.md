@@ -100,11 +100,13 @@ owner first.
 - No DJI-digital "unlock" work before the owner weighs the IP/scope question.
 
 ## Immediate next actions (concrete)
-1. **O1 read-only:** script LK `fastboot`-variable observation into `tools/` (read-only, dry-run-able like
-   `goggles_recon.py`). *(not started)*
+1. **O1 read-only — DONE (scaffold):** `tools/recon/lk_fastboot_recon.py` reads LK `fastboot getvar` state
+   (secure/unlock/version), read-only by construction, dry-run-validated, guard-tested
+   (`tests/test_lk_fastboot_guard.py`). **Needs a tester to run it on-device** once the radio is in LK via the
+   OpenDJI bring-up. The accept/reject *write* probe remains a separate, backup-gated tool (not built).
 2. Reconcile **build 32055 vs 38460/01.00.1600** offsets for our unit. *(open — see [`README.md`](README.md))*
 3. Pull the Open OFDM images' build target + `contract`/`firmware.json` and diff against our Phase-1 addresses.
-4. Resolve the queued **Signal Processing** paper and fold any demod-relevant method into `demod/`
-   (see [`90-sources.md`](90-sources.md)).
+4. ~~Resolve the queued **Signal Processing** paper~~ **DONE** — it is optical-wireless (VLC) OFDM, not RF FPV;
+   not actionable for `demod/`. See [`90-sources.md`](90-sources.md).
 
 Sources: [`90-sources.md`](90-sources.md); [`../FEASIBILITY.md`](../FEASIBILITY.md); [`../ROADMAP.md`](../ROADMAP.md).
