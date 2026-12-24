@@ -19,6 +19,7 @@ writer `sdr_plane_out.c`).
 | Project | Use here | License (verify at source) |
 |---|---|---|
 | [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
+| [tinkerglass-org/tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) | Reference, read only, pinned at `8f1d34b22454f5da540c87a46fb7d7d121500d7b`. The colour killer of `CVS_BURST_PAIR` (live decoder, `colour-live/`) is re-implemented after its `view/fm_cvbs_demod.c` (marked MIT, Copyright (c) 2026 LAP87 and contributors); mode 3 adds that file's NTSC smoothed-burst switch at `bae86d2436886f311a7defcb132ba024c169c86f` (v0.9.0, still MIT); see `docs/reports/20-colour/burst-pair-killer.md`. | AGPL-3.0-or-later repo with toolya's section 7(b) NOTICE; that file MIT |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
