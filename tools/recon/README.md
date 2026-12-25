@@ -41,11 +41,15 @@ perform the accept/reject signature probe — that is a device WRITE and belongs
 
 ```bash
 python -X utf8 -I tools/recon/lk_fastboot_recon.py --dry-run
-python -X utf8 -I tools/recon/lk_fastboot_recon.py --serial <FASTBOOT_SERIAL> --out /u/DJI/lk-out
+python -X utf8 -I tools/recon/lk_fastboot_recon.py --serial <FASTBOOT_SERIAL> --expect-product <substr> --out /u/DJI/lk-out
 ```
 
-Requires `--serial` (from `fastboot devices`) for a real run — it will not pick a device (two DJI units can share
-a VID:PID). The guard is covered by `tests/test_lk_fastboot_guard.py`. Status: **scaffold, not yet run on hardware.**
+A real run requires `--serial` (from `fastboot devices`) — it will not pick a device (two DJI units can share a
+VID:PID; the serial is matched exactly, not as a substring). It then reads `getvar product` and **refuses unless
+the product contains `--expect-product`** (verified model identity, per `AGENTS.md`); `--force-model` skips that
+gate for your own unit. Output goes to `--out` (gitignored `lk-out/` by default); **strip serials before sharing.**
+The guard and these checks are covered by `tests/test_lk_fastboot_guard.py`. Status: **scaffold, not yet run on
+hardware.**
 
 ## What to send
 

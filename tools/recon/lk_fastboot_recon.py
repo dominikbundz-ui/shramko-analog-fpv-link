@@ -100,6 +100,32 @@ def list_devices(fastboot: str) -> str:
     return run_fastboot(fastboot, None, "devices")
 
 
+def serial_present(devices_out: str, serial: str) -> bool:
+    """Exact match of a fastboot serial against `fastboot devices` output.
+
+    `fastboot devices` prints one device per line as `<serial>\\t<state>`. We match the
+    first whitespace-delimited field exactly — never a substring of the whole blob, so a
+    serial that merely occurs inside a longer one cannot pass (two DJI units can share a
+    VID:PID, so this disambiguation is the whole point of requiring --serial).
+    """
+    for line in devices_out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.split()[0] == serial:
+            return True
+    return False
+
+
+def read_product(fastboot: str, serial: str) -> str:
+    """Read `getvar product` and return the reported value (read-only)."""
+    out = run_fastboot(fastboot, serial, "getvar product")
+    for line in out.splitlines():
+        if "product:" in line.lower():
+            return line.split(":", 1)[1].strip()
+    return out.strip()
+
+
 def summarize(collected: dict) -> dict:
     """A read-only hint for a human, not a conclusion. Flags what the signature question needs."""
     blob = "\n".join(collected.values()).lower()
@@ -123,8 +149,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Read-only Sparrow2 LK-fastboot observation (Phase O1).")
     ap.add_argument("--serial", help="fastboot serial of the radio in LK (from `fastboot devices`).")
     ap.add_argument("--fastboot", default="fastboot", help="path to fastboot (default: fastboot on PATH).")
-    ap.add_argument("--out", default="lk-out", help="output directory (kept out of git).")
+    ap.add_argument("--out", default="lk-out", help="output directory (gitignored; kept out of git).")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit; touch no device.")
+    ap.add_argument("--expect-product", default="",
+                    help="require `getvar product` to contain this substring (case-insensitive) before reading "
+                         "further — verified model identity, per AGENTS.md. Pass what the radio's LK reports.")
+    ap.add_argument("--force-model", action="store_true",
+                    help="skip the product-identity gate (only for your own unit, when you know the serial is right).")
     args = ap.parse_args()
 
     print("Read-only LK-fastboot plan (no writes to the radio):")
@@ -144,11 +175,27 @@ def main() -> int:
     fastboot = shutil.which(args.fastboot) or args.fastboot
 
     devices = list_devices(fastboot)
-    if args.serial not in devices:
+    if not serial_present(devices, args.serial):
         raise SystemExit(
             f"serial {args.serial!r} not in `fastboot devices` output:\n{devices}\n"
             "Confirm the radio is in LK fastboot and the serial is correct (two DJI units can share a VID:PID)."
         )
+
+    # Verified model identity before reading further (AGENTS.md hard rule). getvar is read-only.
+    product = read_product(fastboot, args.serial)
+    print(f"LK product: {product!r}")
+    if not args.force_model:
+        if not args.expect_product:
+            raise SystemExit(
+                "refusing to read an unverified device: pass --expect-product <substr> matching the LK product "
+                f"shown above ({product!r}), or --force-model for your own unit. This prevents dumping the wrong "
+                "DJI device when two share a VID:PID."
+            )
+        if args.expect_product.lower() not in product.lower():
+            raise SystemExit(
+                f"product {product!r} does not contain --expect-product {args.expect_product!r}. Refusing. "
+                "Use --force-model only if you are certain this serial is the right unit."
+            )
 
     os.makedirs(args.out, exist_ok=True)
     collected: dict = {}
