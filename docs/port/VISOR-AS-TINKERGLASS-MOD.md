@@ -135,7 +135,30 @@ Draft question the owner can post (Visor Discord / support, and a Tinkerglass Gi
 > analog receivers, the way Tinkerglass's ANALOG and OPENOFDM rows already share the radio? I'm not asking for your
 > source, only whether you'd be open to talking to the Tinkerglass maintainers about it.
 
-## 6. Gaps
+## 6. What Visor gives that Tinkerglass does not, and what we built
+
+The one independent side-by-side test (Bardwell, two Goggles 3, Visor 0.3.259 + analog 0.3.127 vs Tinkerglass 0.5.0 +
+analog **0.6.0**, [FPV Know-It-All](https://www.fpvknowitall.com/visor-vs-tinkerglass-dji-goggles-3/)):
+
+| Area | Result in that test | Since then in Tinkerglass analog (0.7.0 to 0.9.0, 19-24 Dec) |
+|---|---|---|
+| Latency, first pixel | Visor 11.69 ms, Tinkerglass 12.67 ms (HDZero Goggles 2: 8.72 ms) | v0.7.0 "cut about 2 ms between the antenna and the panel" (PR #30: USB-to-panel 2.10 → ~1.22 ms, radio 0.29 → 0.12 ms on the bench). **Not re-measured glass-to-glass**: on paper this covers the 0.98 ms gap |
+| Breakup on a weak link | Visor "A+", Tinkerglass "A-": more breakup further out | v0.7.0 sync recovery, v0.8.0 calmer line syncs, a 4x-unrolled MRC loop on the radio's CP (v0.9.0). **Not re-tested in flight against Visor** |
+| Interface, settings, themes, number of mods | Tinkerglass better | — |
+| Channel scan / spectrum | Visor has scanner + spectrum readout | Tinkerglass analog has band search, channel matrix and spectrum (README, screenshots) |
+| DVR | not compared | Tinkerglass records every field with DJI's recorder, 59.94/50 fps, no decoder app needed |
+| Visor-only | camera picture-in-picture, mobile bitrate (paid plugins); smoother USB driver and screencast | not in Tinkerglass |
+| Price | Tinkerglass free, Visor paid | — |
+
+Bardwell's own conclusion: Tinkerglass is "95% of what Visor is in most ways"; Visor has "the absolute best analog
+performance today".
+
+**What we built:** [`tools/modeswitch`](../../tools/modeswitch/README.md), a switch manager that makes Visor and
+Tinkerglass two selectable modes of one unit, the only form of "both" that works (§5). It plans every direction,
+counts Visor removal credits, refuses any firmware but 01.00.1600, sets the right Windows USB driver for each mode,
+and keeps a resumable journal. It never touches the goggles. 14 offline tests in `tests/test_modeswitch.py`.
+
+## 7. Gaps
 
 - Visor's file layout, boot method and radio hook are undisclosed; blockers 1, 4 and the `/cache` hypothesis rest on
   Tinkerglass's code plus Visor's published behaviour, not on Visor internals.
