@@ -92,7 +92,50 @@ mod. A Visor entry cannot be added to it.
 "not supported yet" (commit [`965db8e`](https://github.com/tinkerglass-org/tinkerglass/commit/965db8e)). Visor's
 compatibility with 01.00.1700 was not found in any source checked. Stay on 01.00.1600 either way.
 
-## 5. Gaps
+## 5. Is there any route to both installed side by side?
+
+Asked by the owner after the verdict above. Ranked from "works today" to "needs others".
+
+**Nobody has done it.** Joshua Bardwell, comparing both for his review, wrote: "I can flash them back and forth
+between Tinkerglass and Visor, but I can't run both at the same time", and bought a second pair of goggles for the
+test; switching also means re-assigning the USB driver with Zadig each time, because "every time you plug the goggles
+in, they put their own driver back" ([FPV Know-It-All, Dec 2026](https://www.fpvknowitall.com/visor-vs-tinkerglass-dji-goggles-3/);
+[DroneXL, 25 Dec 2026](https://dronexl.co/2026/12/25/bardwell-visor-vs-tinkerglass-dji-goggles-3-analog-shootout/)).
+
+| Route | Gets both installed? | What it takes | Verdict |
+|---|---|---|---|
+| A. Joint coexistence mode, Visor + Tinkerglass developers | **Yes, the only real route** | the five changes below, at least two of them inside Visor's closed code | possible only if Visor's developers want it; ask them |
+| B. Our own Tinkerglass fork that skips the other-mod refusal | No | one line in `install.ts`, but ADB is still closed by Visor (blocker 2) and two supervisors would fight over `dji_glasses` and the radio blind, with no device test allowed | **rejected**: blind change with brick risk, against the owner's no-brick rule and the 18 Dec offline-only decision |
+| C. Flash back and forth | No (one at a time) | Visor removal = one of four credits each time, factory reset + 01.00.1600 reflash, Zadig driver swap; Tinkerglass side is one click | works today, expensive in Visor credits |
+| D. Second pair of goggles | Both, on two units | a second Goggles 3 kept on 01.00.1600 | what Bardwell did; simplest if the budget allows |
+
+What route A would need (each item names who must change):
+
+1. **ADB left open** while Visor is installed, or a Visor "developer mode" that allows it. *Visor.*
+2. **Tinkerglass's other-mod scan recognises Visor** and allows a coexistence mode instead of refusing
+   (`host/core/src/other-mods.ts`, `assertNoOtherMods` in `install.ts` and `flatbackend.ts`). *Tinkerglass, open; small.*
+3. **One owner of the stock UI process.** Tinkerglass restarts `dji_glasses` with its own `LD_PRELOAD`; if Visor's
+   code lives in that process too, one of them must load the other (for example Visor shipping as a Tinkerglass
+   preload, or Tinkerglass's loader chaining Visor's). *Both; needs Visor's internals.*
+4. **Radio hand-off.** A shared rule for who owns the Sparrow2 radio, like the ANALOG / OPENOFDM rows that hand the radio
+   back to O4 (§3). *Both.*
+5. **One boot start.** If both use DJI's single `/cache/upgrade_test` saved command (unverified for Visor), one must
+   start the other. *Both.*
+
+Visor's terms do not forbid this ("We do not promise compatibility with … other third-party modification"), and they
+keep mandatory interoperability rights intact, but they promise nothing. Only Visor's developers can say yes to 1, 3, 4
+and 5.
+
+Draft question the owner can post (Visor Discord / support, and a Tinkerglass GitHub Discussion):
+
+> Hi, I run Visor (Analog plugin) on DJI Goggles 3, firmware 01.00.1600, and I'd also like to use open Tinkerglass
+> mods on the same unit. Today Tinkerglass refuses to install next to another mod framework and needs ADB, which Visor
+> keeps closed. Would you consider a coexistence mode: ADB left open on request, a single owner of the `dji_glasses`
+> process (for example Visor loading as a Tinkerglass preload or vice versa), and a radio hand-off between the two
+> analog receivers, the way Tinkerglass's ANALOG and OPENOFDM rows already share the radio? I'm not asking for your
+> source, only whether you'd be open to talking to the Tinkerglass maintainers about it.
+
+## 6. Gaps
 
 - Visor's file layout, boot method and radio hook are undisclosed; blockers 1, 4 and the `/cache` hypothesis rest on
   Tinkerglass's code plus Visor's published behaviour, not on Visor internals.
