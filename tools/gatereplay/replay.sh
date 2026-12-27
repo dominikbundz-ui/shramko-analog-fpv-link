@@ -2,7 +2,7 @@
 # A recorded flight with the gates drawn over it, as Whoop Gates draws them in the goggles.
 #   tools/gatereplay/replay.sh FLIGHT.mp4 LENS_DIR OUT.mp4 [gatereplay fly options]
 # LENS_DIR holds the file "lens" from calibrate.sh, made from a recording of the same camera, mode and size.
-# Also writes OUT.csv: per frame, whether the whole picture was searched, markers found, gates drawn, nearest marker (mm).
+# Also writes OUT.csv: per frame, whether the whole picture was searched, markers found, gates drawn, depth of the nearest marker along the camera axis (mm).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 set -eu
 IN=${1:?usage: replay.sh FLIGHT.mp4 LENS_DIR OUT.mp4 [options]}; LENS=${2:?}; OUT=${3:?}; shift 3

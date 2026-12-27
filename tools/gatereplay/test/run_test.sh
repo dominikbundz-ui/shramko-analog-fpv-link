@@ -25,8 +25,8 @@ import csv, sys
 truth = {int(r[0]): float(r[1]) for r in csv.reader(open(sys.argv[1]))}
 rows = [r for r in csv.DictReader(l for l in open(sys.argv[2]) if not l.startswith('#'))]
 drawn = [r for r in rows if int(r['gates']) > 0]
-close = [r for r in drawn if abs(float(r['nearest_mm']) - truth[int(r['frame'])]) <= 0.10 * truth[int(r['frame'])]]
-errs = sorted(abs(float(r['nearest_mm']) - truth[int(r['frame'])]) / truth[int(r['frame'])] for r in drawn)
+close = [r for r in drawn if abs(float(r['depth_mm']) - truth[int(r['frame'])]) <= 0.10 * truth[int(r['frame'])]]
+errs = sorted(abs(float(r['depth_mm']) - truth[int(r['frame'])]) / truth[int(r['frame'])] for r in drawn)
 print(f"frames {len(rows)}, with a gate {len(drawn)}, distance within 10 %: {len(close)}"
       + (f", median distance error {100 * errs[len(errs) // 2]:.1f} %" if errs else ""))
 sys.exit(0 if len(drawn) >= 0.9 * len(rows) and len(close) >= 0.9 * len(drawn) else 1)

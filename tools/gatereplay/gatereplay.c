@@ -11,6 +11,7 @@
  *                                            of each gate, as places in Whoop Gates' lists)
  *   gatereplay calibrate W H FPS LENS_OUT     frames of the calibration page in, the lens out (Whoop Gates' format)
  *   gatereplay fly W H FPS LENS [options]    frames of a flight in, overlay frames out, a CSV line a frame on stderr
+ *                                            (depth_mm: the nearest marker along the camera's axis, not its distance)
  *       --search-every N   whole-picture search on every Nth frame only (default 1; the goggles' search is slower)
  *       --half             whole-picture searches at half size, as two of three are on the goggles
  *       --ahead MS         draw the gates as they will stand MS later (the goggles draw ahead of the panel)
@@ -136,7 +137,7 @@ static int fly(int w, int h, double fps, const char *lens_path, int every, int h
     panel->frame = frame;
     panel->w = w;
     panel->h = h;
-    fprintf(stderr, "frame,ms,searched,found,gates,nearest_mm\n");
+    fprintf(stderr, "frame,ms,searched,found,gates,depth_mm\n");
     long with_gate = 0, i;
     for (i = 0; read_frame(frame, pixels); i++) {
         const int64_t ms = (int64_t)(i * 1000.0 / fps);
