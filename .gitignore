@@ -36,3 +36,4 @@ recon-out/
 *.log
 .env
 *.local
+/tools/gatereplay/gatereplay
