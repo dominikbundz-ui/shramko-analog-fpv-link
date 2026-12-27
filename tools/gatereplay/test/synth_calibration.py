@@ -1,7 +1,7 @@
 """A simulated recording of Whoop Gates' calibration page: the page moved slowly through every part of the
 picture of an ideal fisheye (the same lens as Whoop Gates' test camera, view.c), turned now and then.
 Grey frames on stdout. Run with python3 -I.
-  synth_calibration.py PAGE.pgm W H FOV_DEG
+  synth_calibration.py PAGE.pgm W H FOV_DEG [PAGE_W_MM PAGE_H_MM [AWAY_MM]]   (default A4, 300 mm)
 SPDX-License-Identifier: AGPL-3.0-or-later"""
 import math
 import sys
@@ -30,6 +30,8 @@ def read_pgm(path):
 
 def main():
     page, w, h, fov = read_pgm(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
+    pw_mm, ph_mm = (float(sys.argv[5]), float(sys.argv[6])) if len(sys.argv) > 6 else (210.0, 297.0)
+    away_mm = float(sys.argv[7]) if len(sys.argv) > 7 else 300.0
     per = math.radians(fov) / 2 / math.hypot(2 / 3, 1 / 2)
     paper = np.where(page > 128, 200.0, 40.0)
     ph, pw = paper.shape
@@ -59,8 +61,8 @@ def main():
         t = (c @ z) / np.maximum(d @ z, 1e-9)
         p = d * t[..., None] - c
         a, b = p @ u, p @ v
-        col = ((a + 105) / 210 * pw).astype(int)
-        row = ((b + 148.5) / 297 * ph).astype(int)
+        col = ((a + pw_mm / 2) / pw_mm * pw).astype(int)
+        row = ((b + ph_mm / 2) / ph_mm * ph).astype(int)
         inside = (t > 0) & (col >= 0) & (col < pw) & (row >= 0) & (row < ph)
         lum = np.where(inside, paper[np.clip(row, 0, ph - 1), np.clip(col, 0, pw - 1)], 110.0).mean(axis=(2, 3))
         lum += np.random.default_rng(int(px * 7 + py)).normal(0, 2, lum.shape)
@@ -79,7 +81,7 @@ def main():
         steps = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5))
         for s in range(steps + 20):
             f = min(1.0, s / steps)
-            out.write(frame(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 300, yaw, pitch).tobytes())
+            out.write(frame(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, away_mm, yaw, pitch).tobytes())
 
 
 try:

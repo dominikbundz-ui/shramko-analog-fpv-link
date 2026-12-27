@@ -23,5 +23,5 @@ INC="-I $WG/gen -I $SRC -isystem $WG/third_party/napa -isystem $TG/device/sdk -i
 cc -O2 -std=gnu11 -w -DTG_HOST -ffp-contract=off $INC -c "$WG/third_party/napa/napa_core.c" -o "$OBJ/napa.o"
 cc -O2 -std=gnu11 -w -DTG_HOST $INC -c "$TG/device/runtime/common/tgc.c" -o "$OBJ/tgc.o"
 cc -O2 -std=gnu11 -Wall -Wextra -Werror -DTG_HOST -ffp-contract=off $INC \
-   -o "$HERE/gatereplay" "$HERE/gatereplay.c" "$@" "$OBJ/napa.o" "$OBJ/tgc.o" -lm -lpthread
+   -I "$HERE" -o "$HERE/gatereplay" "$HERE/gatereplay.c" "$HERE/figure.c" "$@" "$OBJ/napa.o" "$OBJ/tgc.o" -lm -lpthread
 echo "built $HERE/gatereplay (Whoop Gates $version)"

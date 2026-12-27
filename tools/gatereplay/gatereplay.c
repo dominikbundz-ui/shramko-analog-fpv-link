@@ -15,6 +15,15 @@
  *       --search-every N   whole-picture search on every Nth frame only (default 1; the goggles' search is slower)
  *       --half             whole-picture searches at half size, as two of three are on the goggles
  *       --ahead MS         draw the gates as they will stand MS later (the goggles draw ahead of the panel)
+ *       --figure SPEC      a 3D figure anchored to a hand-made card (repeat for more, up to 8); not in Whoop Gates:
+ *                          "gate:W:H[:DEPTH]@AHEAD[,RIGHT[,TURN]]" or "box:W:H:DEPTH@AHEAD[,RIGHT[,TURN]]", mm on
+ *                          the floor from the card's middle (ahead: away from where you stand when you read the card)
+ *       --marker-mm S      the real card's black square side (default 160, Whoop Gates' printed one); Whoop Gates
+ *                          takes every marker to be 160 mm, so its distances are scaled by S/160 here
+ *       --card-tilt DEG    0: the card lies flat (default), 90: stands upright, between: leans back on its lower edge
+ *       --anchor N         the marker the figures belong to (default: the first one seen)
+ *       --no-gates         draw only the figures, not Whoop Gates' own gate beside each marker
+ *     With --figure the CSV has three more columns: the anchor card's middle in the camera's axes, real mm.
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -23,7 +32,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <math.h>
+
 #include "draw/neon.h"
+#include "figure.h"
 #include "fly/display/tubes.h"
 #include "fly/follow/flight.h"
 #include "fly/follow/follow.h"
@@ -70,7 +82,8 @@ static int read_frame(uint8_t *to, size_t size) { return fread(to, 1, size, stdi
 static int usage(void) {
     fputs("usage: gatereplay sheets GATES OUT.pdf\n"
           "       gatereplay calibrate W H FPS LENS_OUT\n"
-          "       gatereplay fly W H FPS LENS [--search-every N] [--half] [--ahead MS]\n", stderr);
+          "       gatereplay fly W H FPS LENS [--search-every N] [--half] [--ahead MS]\n"
+          "                  [--figure SPEC]... [--marker-mm S] [--card-tilt DEG] [--anchor N] [--no-gates]\n", stderr);
     return 2;
 }
 
@@ -117,7 +130,7 @@ static int lens_file(const char *path, double size[2], wg_lens *out) {
     return wg_lens_load(dir, size, out) == 1 ? 0 : -1;
 }
 
-static int fly(int w, int h, double fps, const char *lens_path, int every, int half, int ahead) {
+static int fly(int w, int h, double fps, const char *lens_path, int every, int half, int ahead, const figures *fs, int anchor, int gates_too) {
     static wg_flight flight;
     static wg_cost cost;
     double size[2];
@@ -137,7 +150,7 @@ static int fly(int w, int h, double fps, const char *lens_path, int every, int h
     panel->frame = frame;
     panel->w = w;
     panel->h = h;
-    fprintf(stderr, "frame,ms,searched,found,gates,depth_mm\n");
+    fprintf(stderr, "frame,ms,searched,found,gates,depth_mm%s\n", fs->n ? ",card_x_mm,card_y_mm,card_z_mm" : "");
     long with_gate = 0, i;
     for (i = 0; read_frame(frame, pixels); i++) {
         const int64_t ms = (int64_t)(i * 1000.0 / fps);
@@ -155,14 +168,24 @@ static int fly(int w, int h, double fps, const char *lens_path, int every, int h
         }
         wg_follow(&flight, panel, &v, finder, room, ms, &cost);
         wg_canvas_wipe(&canvas);
-        const int gates = wg_tubes_draw(&flight, ms + ahead, &canvas, 0, 0);
-        double nearest = 0;
+        int gates = gates_too ? wg_tubes_draw(&flight, ms + ahead, &canvas, 0, 0) : 0;
+        double nearest = 0, card[3] = { NAN, NAN, NAN };
         for (int k = 0; k < flight.n; k++) {
             wg_pose p;
             if (wg_track_at(&flight.track[flight.met[k]], ms, &p) == 0 && (nearest == 0 || p.at[2] < nearest)) nearest = p.at[2];
         }
+        if (fs->n) {
+            if (anchor == 0 && flight.n > 0) anchor = flight.met[0] + 1;
+            wg_pose p;
+            if (anchor > 0 && anchor <= TG_GATE_MAX && wg_track_at(&flight.track[anchor - 1], ms + ahead, &p) == 0) {
+                gates += figures_draw(fs, &p, TG_GATE_MARKER_MM, &lens, &canvas, 0xff40ff60u) > 0;
+                for (int j = 0; j < 3; j++) card[j] = p.at[j] * fs->marker_mm / TG_GATE_MARKER_MM;
+            }
+        }
         with_gate += gates > 0;
-        fprintf(stderr, "%ld,%lld,%d,%d,%d,%.0f\n", i, (long long)ms, searched, found, gates, nearest);
+        fprintf(stderr, "%ld,%lld,%d,%d,%d,%.0f", i, (long long)ms, searched, found, gates, nearest);
+        if (fs->n) fprintf(stderr, ",%.0f,%.0f,%.0f", card[0], card[1], card[2]);
+        fputc('\n', stderr);
         if (fwrite(canvas.px, 4, pixels, stdout) != pixels) return 1;
     }
     fprintf(stderr, "# %ld frames, %ld with a gate\n", i, with_gate);
@@ -193,12 +216,20 @@ int main(int argc, char **argv) {
     if (w < 16 || h < 16 || !(fps > 0)) return usage();
     if (!strcmp(argv[1], "calibrate")) return calibrate(w, h, fps, argv[5]);
     if (strcmp(argv[1], "fly")) return usage();
-    int every = 1, half = 0, ahead = 0;
+    int every = 1, half = 0, ahead = 0, anchor = 0, gates_too = 1;
+    static figures fs = { TG_GATE_MARKER_MM, 0, 20, 0, { { 0 } } };
     for (int a = 6; a < argc; a++) {
         if (!strcmp(argv[a], "--search-every") && a + 1 < argc) every = atoi(argv[++a]);
         else if (!strcmp(argv[a], "--half")) half = 1;
         else if (!strcmp(argv[a], "--ahead") && a + 1 < argc) ahead = atoi(argv[++a]);
+        else if (!strcmp(argv[a], "--figure") && a + 1 < argc && fs.n < FIGURES_MAX) {
+            if (figure_parse(argv[++a], &fs.f[fs.n++]) < 0) { fprintf(stderr, "not a figure: %s\n", argv[a]); return 2; }
+        } else if (!strcmp(argv[a], "--marker-mm") && a + 1 < argc) fs.marker_mm = atof(argv[++a]);
+        else if (!strcmp(argv[a], "--card-tilt") && a + 1 < argc) fs.tilt = atof(argv[++a]);
+        else if (!strcmp(argv[a], "--anchor") && a + 1 < argc) anchor = atoi(argv[++a]);
+        else if (!strcmp(argv[a], "--no-gates")) gates_too = 0;
         else return usage();
     }
-    return every < 1 ? usage() : fly(w, h, fps, argv[5], every, half, ahead);
+    if (every < 1 || !(fs.marker_mm > 0) || fs.tilt < 0 || fs.tilt > 90 || anchor < 0) return usage();
+    return fly(w, h, fps, argv[5], every, half, ahead, &fs, anchor, gates_too);
 }
