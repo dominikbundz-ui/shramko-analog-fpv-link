@@ -68,5 +68,14 @@ designed for selection: one antenna per chunk (`PH_FLAG_SELECT` in
 [`demod/stream/stream_ph.h`](demod/stream/stream_ph.h)); its MRC flag is an experiment and off by default. Two items
 are still open: making selection the default, and a legal check before any release. Not legal advice.
 
+`tools/gatereplay/` builds against [Whoop Gates](https://github.com/quintin-online/tinkerglass-mod-whoopgates) v0.2.4
+(commit `d9fd41c`, AGPL-3.0-or-later, its NOTICE carries the toolya 7(b) attribution terms), the NAPA AprilTag
+finder it bundles (GPL-3.0-only), AprilTag's tag36h10 codes (BSD-2-Clause) and tinkerglass's `tgc.c`
+(AGPL-3.0-or-later). None of their files is copied into this repository: `tools/gatereplay/build.sh` compiles
+them from the user's own checkout. Only `gatereplay.c`, `figure.c`, the scripts and the tests are ours.
+`tools/gatereplay/slam/` only reads the output files of [ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3)
+(GPL-3.0, run separately, checked at commit 4452a3c) and the public TUM-VI dataset
+(https://cvg.cit.tum.de/data/datasets/visual-inertial-dataset); neither is copied, linked or redistributed here.
+
 DJI is a trademark of its owner. This project is independent and unofficial. Do not submit DJI firmware, SDK
 code, or leaked keys.
