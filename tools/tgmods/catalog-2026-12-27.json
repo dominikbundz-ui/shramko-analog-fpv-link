@@ -1,0 +1,2040 @@
+{
+ "fetched": "2026-12-27",
+ "repos": [
+  {
+   "mods": {
+    "triggers": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "triggers"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "changes the settings of other installed mods, switches them on and off and runs their actions, as the rules you make say",
+        "reads DJI's UI state (drone link, motors, aircraft type, recording, Real View) four times a second",
+        "reads other mods' settings and switches, and the text of the flight controller's OSD, while a rule uses them",
+        "reads the controller's channels from the ELRS Joy mod while a rule uses them (turn StickTime off then)",
+        "reads the goggles' battery from DJI's log and the processor's temperature while a rule uses them"
+       ],
+       "id": "triggers",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Triggers",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/capyplivl/tinkerglass-mod-triggers",
+       "summary": "Change other mods by themselves: when the drone connects, another mod turns on, a controller switch moves and more.",
+       "version": "0.2.0"
+      },
+      "sha256": "0105c9507e9e87edf073802dede7a7a2533123d7cb35f512e053d745181fbe83"
+     }
+    ]
+   },
+   "tag": "v0.2.0",
+   "url": "https://github.com/capyplivl/tinkerglass-mod-triggers"
+  },
+  {
+   "mods": {
+    "field_backup": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "field_backup"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "reads files from a connected USB mass-storage mount (excluding the goggles' own SD card and internal storage)",
+        "writes backed-up footage to /mnt/media_rw/sdcard0/DCIM/<dest_folder>",
+        "tracks backed-up file records in the mod's data folder",
+        "deletes copied source files only when confirm_delete is enabled and the user explicitly confirms"
+       ],
+       "id": "field_backup",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Field Backup",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.2.0",
+        "core.menu": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": null,
+       "summary": "Back up drone footage over USB-C OTG directly to the goggles' SD card.",
+       "version": "0.1.8"
+      },
+      "sha256": "87b180fe0c209114afd39cc80e8f8190e89592e9f71cd5ff59a9227977f71b76"
+     }
+    ]
+   },
+   "tag": "v0.1.8",
+   "url": "https://github.com/ckhurana/tinkerglass-mod-field-backup"
+  },
+  {
+   "mods": {
+    "dgalants_clock": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "clock"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "runs /system/bin/duss_shell with a temporary config to call dji_sys's sys_event_set_date through DJI's 2.4 GHz agent, then restores the previous config and removes the flock files the call added",
+        "reads whether DJI's 2.4 GHz agent runs (init.svc.dji_gfsk_agent) to explain a refused call",
+        "sends one NTP query over UDP to the ntp_server setting",
+        "writes its last result to a status file for Home and its page"
+       ],
+       "id": "dgalants_clock",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Clock",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/dmitrii-galantsev/tinkerglass-mod-clock",
+       "summary": "Set the goggles' clock to your computer's time or over NTP.",
+       "version": "0.1.1"
+      },
+      "sha256": "2cb7c99e886f51b62114417236e0d9745fc2c6e026b9fb5015136ea9c3d09e77"
+     }
+    ]
+   },
+   "tag": "v0.1.1",
+   "url": "https://github.com/dmitrii-galantsev/tinkerglass-mod-clock"
+  },
+  {
+   "mods": {
+    "evan_zubov_hud": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "Draws attitude, flight telemetry and battery and throttle bars over the FPV view",
+        "Scales the ladder with the connected camera and the live-view aspect ratio",
+        "Scrolling F-16 style airspeed, altitude and heading tapes read from the flight controller OSD",
+        "Optionally hides duplicate flight-controller OSD sources while still reading their values",
+        "Presents the HUD on GFX1 at 60 Hz or half the 100 Hz panel rate, with a core.display fallback",
+        "Reads the aircraft's pitch and roll from the flight controller's OSD"
+       ],
+       "id": "evan_zubov_hud",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "HUD",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0",
+        "core.hub": "^1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/evan-zubov/tinkerglass-mod-hud",
+       "summary": "Flight HUD for DJI Goggles 3 with pitch and roll, speed, altitude, heading, battery and throttle.",
+       "version": "1.16.9"
+      },
+      "sha256": "c4a4d1e0782eb29c828daa6d5a049c9cc9bbd2bbb61e6a8c3c86920ce31be2a6"
+     }
+    ]
+   },
+   "tag": "v1.16.9",
+   "url": "https://github.com/evan-zubov/tinkerglass-mod-hud"
+  },
+  {
+   "mods": {
+    "osd_live_view_before_loss": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "Uses display writeback with OSD for Camera View Before Loss"
+       ],
+       "id": "osd_live_view_before_loss",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "OSD in Camera View Before Loss",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/felizey/tinkerglass-mod-osd-in-30-sec",
+       "summary": "Includes the goggles\u2019 OSD in the 30-second Camera View Before Loss clip.",
+       "version": "0.1.2"
+      },
+      "sha256": "f663dd3994e2626b96df1972583166cce191595c3cfa2d810b1c8e677df06bf5"
+     }
+    ]
+   },
+   "tag": "v0.1.2",
+   "url": "https://github.com/felizey/tinkerglass-mod-osd-in-30-sec"
+  },
+  {
+   "mods": {
+    "raw_stream": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "raw_stream"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "copies Annex-B access units from DJI's wireless decoder input",
+        "temporarily relaunches the DJI media service and restores it on stop",
+        "can refresh the goggles' interface when stopping",
+        "serves video over TCP port 9100 without authentication or encryption"
+       ],
+       "id": "raw_stream",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "RAW Stream",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/felizey/raw-stream-unlocker",
+       "summary": "The drone's native H.264 or H.265 for Goggles Live or MPEG-TS players on TCP 9100.",
+       "version": "0.1.5"
+      },
+      "sha256": "e50866ebda9b7bc7072f8a3ff893f53e8dfd2bdf98ec25bbaf0446e8b5dfe246"
+     }
+    ]
+   },
+   "tag": "v0.1.5",
+   "url": "https://github.com/felizey/tinkerglass-mod-raw-stream"
+  },
+  {
+   "mods": {
+    "backpack": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "backpack"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "takes the goggles' Wi-Fi: loads a copy of DJI's driver with its logging turned off (its log level, and the two calls that log every frame sent, made no-ops; only if the file matches what is expected), holds channel 1 as a hidden access point nobody can join, and reads the received frames from the Wi-Fi chip's memory with the driver's factory command",
+        "creates /data/misc/wifi/wifi_board_config.ini from DJI's board file when it is missing, as the Network mod does: the driver reads it as it loads; nothing else on the goggles' system is changed",
+        "sends the head's movement (from the goggles' motion sensor, through core.hub) to the radio's backpack 50 times a second, only while the radio's HT switch is on",
+        "with the Analog FPV mod: tunes its channel and asks it to start or stop recording when the radio says so",
+        "left on, it is on again after a power-off: a small library in the goggles' UI asks the menu to start the mod once the UI runs. Left off, it stays off"
+       ],
+       "id": "backpack",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "ELRS Backpack",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/FLORIANSV35/tinkerglass-mod-backpack",
+       "summary": "Head tracking to the radio, and the radio's VTx channel and DVR switch, over the goggles' own Wi-Fi.",
+       "version": "0.3.3"
+      },
+      "sha256": "62c33aea15f9fd37712f308742c971cb91b0e460c25131758289594c9a8c97fe"
+     }
+    ]
+   },
+   "tag": "v0.3.3",
+   "url": "https://github.com/floriansv35/tinkerglass-mod-backpack"
+  },
+  {
+   "mods": {
+    "open_ofdm": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "channels",
+         "explain",
+         "open_ofdm_view"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "cp_hook_pair.bin",
+         "cp_ofdm.bin",
+         "l1c_ofdm.bin",
+         "l1c_ofdm4.bin",
+         "l1c_ofdm4n.bin",
+         "l1c_ofdm4u.bin",
+         "radio_hook.bin",
+         "radio_hook_pair.bin"
+        ],
+        "preload": true
+       },
+       "capabilities": [
+        "restarts the goggles' radio in RAM with a receive-only hook or demodulator while OpenOFDM is active, and restores DJI's firmware on exit",
+        "streams IQ samples or demodulated symbols over USB and decodes OFDM digital FPV video (720p60, 540p60, 540p90, 1080p30) with MSP DisplayPort OSD, using up to 4 antennas",
+        "draws the video on the VIDEO0 plane and a reception HUD on core.display's overlay card",
+        "hides stock link messages, keeps the goggles awake and caches background-clip polls while running",
+        "records with the goggles' recorder, losslessly, or both, by the Record button, a radio switch (Betaflight AUX value in the OSD) or at the first picture",
+        "opens the last channel after power-on (can be turned off)",
+        "adds OPENOFDM to Select Aircraft, a channel selector to Apps and a status row to Home"
+       ],
+       "id": "open_ofdm",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "OpenOFDM",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/fpvdangy/dji-goggles-3-dangy-ofdm",
+       "summary": "OpenOFDM 5.8 GHz digital FPV receiver using the goggles' own Sparrow2 radio.",
+       "version": "0.2.3"
+      },
+      "sha256": "2c5622e5220fe8252c6772806ca7c184ef73bdf15627b3df45b9a445d8c43e90"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "channels",
+         "explain",
+         "open_ofdm_view"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "cp_hook_pair.bin",
+         "cp_ofdm.bin",
+         "l1c_ofdm.bin",
+         "l1c_ofdm4.bin",
+         "l1c_ofdm4n.bin",
+         "l1c_ofdm4u.bin",
+         "radio_hook.bin",
+         "radio_hook_pair.bin"
+        ],
+        "preload": true
+       },
+       "capabilities": [
+        "restarts the goggles' radio in RAM with a receive-only hook or demodulator while OpenOFDM is active, and restores DJI's firmware on exit",
+        "streams IQ samples or demodulated symbols over USB and decodes OFDM digital FPV video (720p60, 540p60, 540p90, 1080p30) with MSP DisplayPort OSD, using up to 4 antennas",
+        "draws the video on the VIDEO0 plane and a reception HUD on core.display's overlay card",
+        "hides stock link messages, keeps the goggles awake and caches background-clip polls while running",
+        "records with the goggles' recorder, losslessly, or both, by the Record button, a radio switch (Betaflight AUX value in the OSD) or at the first picture",
+        "opens the last channel after power-on (can be turned off)",
+        "adds OPENOFDM to Select Aircraft, a channel selector to Apps and a status row to Home"
+       ],
+       "id": "open_ofdm",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "OpenOFDM",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/fpvdangy/dji-goggles-3-dangy-ofdm",
+       "summary": "OpenOFDM 5.8 GHz digital FPV receiver using the goggles' own Sparrow2 radio.",
+       "version": "0.2.3"
+      },
+      "sha256": "a3c410d381e667e2e107d8c8e238a6dd7dbec39ae6890d2a3e7ec8f75bcbb163"
+     }
+    ]
+   },
+   "tag": "v0.2.3",
+   "url": "https://github.com/fpvdangy/dji-goggles-3-dangy-ofdm"
+  },
+  {
+   "mods": {
+    "model_finder": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "model_finder"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "reads the flight controller's OSD text (it does not change it)",
+        "saves the last GPS positions of ten flights on the goggles",
+        "shows a card with a QR code and takes the buttons while it is open"
+       ],
+       "id": "model_finder",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Model Finder",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": null,
+       "summary": "Keeps the model's last GPS position and shows it as a QR code for your phone.",
+       "version": "0.1.0"
+      },
+      "sha256": "ee15aea96b2df7a6c9c9b63ec7546da80af9db9bb218d7c60a25faa329e8e271"
+     }
+    ]
+   },
+   "tag": "v0.1.0",
+   "url": "https://github.com/gerdluthe/tinkerglass-mod-model-finder"
+  },
+  {
+   "mods": {
+    "guerradr_elrs_joy": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "elrs_joyd",
+         "ui_view"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "local UDP 11000 listener",
+        "HTTP POST /udpcontrol to the ELRS module",
+        "a daemon process while switched on",
+        "full-screen stick monitor",
+        "a status file on Home",
+        "a local stream socket"
+       ],
+       "id": "guerradr_elrs_joy",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "ELRS Joy",
+       "platforms": {
+        "zv902": ">=1.0.1600"
+       },
+       "requires": {
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/guerradr/tinkerglass-mod-elrs_joy",
+       "summary": "ExpressLRS Wi-Fi joystick input on the Goggles 3.",
+       "version": "0.1.2"
+      },
+      "sha256": "9dca19bcc7c5c9c5c62136e295a5d228d819afe817e00c8538c04d5fe812231f"
+     }
+    ]
+   },
+   "tag": "v0.1.2",
+   "url": "https://github.com/guerradr/tinkerglass-mod-elrs_joy"
+  },
+  {
+   "mods": {
+    "guerradr_sticktime": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "sticktime_sim",
+         "sticktime_ui"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "full-screen StickTime FPV simulator app",
+        "reads the ELRS Joy stream socket (84-byte ELRJ records, ABI v1)",
+        "a RAM-backed shared-memory frame buffer (memfd) and a key socket in its run dir",
+        "optional two-plane stereoscopic 3D (auto: 960x540 mono, 1280x720 per stereo eye)",
+        "render resolution setting"
+       ],
+       "id": "guerradr_sticktime",
+       "license": "GPL-2.0-only (sticktime_sim, vendored StickTime Pi); AGPL-3.0-or-later (sticktime_ui)",
+       "maturity": "beta",
+       "name": "StickTime",
+       "platforms": {
+        "zv902": ">=1.0.1600"
+       },
+       "requires": {
+        "guerradr_elrs_joy": ">=0.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/guerradr/tinkerglass-mod-sticktime",
+       "summary": "StickTime FPV simulator, flown with an ELRS radio through ELRS Joy.",
+       "version": "0.2.2"
+      },
+      "sha256": "18d2b832c2531c37bad6b29be3d336c05957e28cf40d82be3419754a68eac048"
+     }
+    ]
+   },
+   "tag": "v0.2.2",
+   "url": "https://github.com/guerradr/tinkerglass-mod-sticktime"
+  },
+  {
+   "mods": {
+    "rc_bridge": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "rc_bridge",
+         "rc_flash",
+         "rc_relay"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "connects to a Bluetooth LE HID or USB OTG HID controller",
+        "flashes custom firmware onto the goggles' on-board nRF52810 RC radio co-processor when requested (disables stock DJI remotes until stock firmware is refreshed via DJI Assistant 2)",
+        "runs a separate relay program only while RC takeover is switched on, including in live view",
+        "draws a live channel display and reads goggles buttons while open"
+       ],
+       "id": "rc_bridge",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "RC Bridge",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/Jamie2020/tinkerglass-mod-rc_bridge",
+       "summary": "Bridge BLE or USB HID controllers to DJI O4/O3 air units and Avata 2.",
+       "version": "0.3.2"
+      },
+      "sha256": "ade8a94585ce9ddd3326b2a7e49a77a712c42a6ba31f6d10be8cf5d0a2dd0f24"
+     }
+    ]
+   },
+   "tag": "v0.3.2",
+   "url": "https://github.com/jamie2020/tinkerglass-mod-rc_bridge"
+  },
+  {
+   "mods": {
+    "rc_bridge": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "rc_bridge",
+         "rc_flash",
+         "rc_relay"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "connects to a Bluetooth LE HID or USB OTG HID controller",
+        "flashes custom firmware onto the goggles' on-board nRF52810 RC radio co-processor when requested (disables stock DJI remotes until stock firmware is refreshed via DJI Assistant 2)",
+        "runs a separate relay program only while RC takeover is switched on, including in live view",
+        "draws a live channel display and reads goggles buttons while open"
+       ],
+       "id": "rc_bridge",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "RC Bridge",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/Jm9798/tinkerglass-mod-rc_bridge",
+       "summary": "Bridge BLE or USB HID controllers to DJI O4/O3 air units and Avata 2.",
+       "version": "0.3.3"
+      },
+      "sha256": "7660d2ab03c08285240e843e58bf8f49cdc62b99bed30e38c4474757d6f2e8d6"
+     }
+    ]
+   },
+   "tag": "v0.3.3",
+   "url": "https://github.com/jm9798/tinkerglass-mod-rc_bridge"
+  },
+  {
+   "mods": {
+    "overlap": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "overlap"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "listens on UDP port 47810 on the goggles' network for the OverLap app",
+        "the overlay plane (GFX1) while a lap card shows: stops DJI's AR service then and restores it after",
+        "a process of its own while switched on",
+        "keeps the card layout the phone sent in its data folder"
+       ],
+       "id": "overlap",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "OverLap",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.menu": "^1.0.0",
+        "network": ">=0.3.0 <1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/juliensnz/tinkerglass-mod-overlap",
+       "summary": "Lap times from the OverLap iPhone app (camera, FPVGate or RotorHazard) over the live video.",
+       "version": "0.4.1"
+      },
+      "sha256": "d3d3e7ee0c885dd5443aae804a7e3fb292064082e5d6c61c9f9a1826110c8b66"
+     }
+    ]
+   },
+   "tag": "v0.4.1",
+   "url": "https://github.com/juliensnz/tinkerglass-mod-overlap"
+  },
+  {
+   "mods": {
+    "analog": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "analog_view",
+         "channels",
+         "finder",
+         "quickbar",
+         "spectrum"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "radio_hook.bin"
+        ],
+        "preload": true
+       },
+       "capabilities": [
+        "restarts the goggles' O4 radio with a small receive program in its RAM while analog is on, and with DJI's firmware afterwards",
+        "switches off the goggles' 2.4 GHz link to DJI's remotes while analog is on",
+        "adds an ANALOG row to the stock Select Aircraft menu",
+        "records what the goggles show with their own recorder while analog is on",
+        "sets DJI's recorder to the camera's frame rate for each analog recording and gives it back after, and rewrites the frame times of its own analog recordings on the SD card in place",
+        "hides the O4 link, what the OSD shows of an aircraft and the connection messages while analog is on",
+        "keeps the goggles awake while analog is on",
+        "answers DJI's repeated question for the last O4 background clip from memory while analog is on, which saves CPU",
+        "ignores the double tap for DJI's camera view while analog is on, and closes the view before analog starts",
+        "adds an Analog FPV page to the tinkerglass console's Mods, the channel list first, and a row on its Home",
+        "takes the joystick pushed up over the analog picture for a quick bar of band, channel, frequency, signal, and optional Spectrum/Finder shortcuts",
+        "shows a reception HUD of antennas, signal bars, channel, flown pack counter, approximate distance, and optional 30 s RSSI history sparkline over the analog picture, through core.display's overlay card",
+        "sweeps the 5.8 GHz band continuously for a real-time 48-channel spectrum histogram with cleanest-channel highlight, Auto-Find VTX on R/F/E/B/A, and joystick tuning",
+        "provides a fullscreen Drone Finder overlay with smoothed RSSI, 5 s peak MAX, A2/A3 left-right direction arrows, 1 m VTX power presets, low-RSSI warning beeps, and piezo parktronic through DJI's BuzzerManager"
+       ],
+       "id": "analog",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Analog FPV",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/kalabayevaltair/tinkerglass-mod-analog",
+       "summary": "Analog 5.8 GHz FPV + Field Toolkit (Spectrum, Auto-Find VTX, Drone Finder, RSSI Alert, Pack Counter).",
+       "version": "0.5.0"
+      },
+      "sha256": "51c972c0357c831737305ec1f8cd7f23d5e8c1604792e81b887982fc57b7cb1b"
+     }
+    ]
+   },
+   "tag": "v0.5.0",
+   "url": "https://github.com/kalabayevaltair/tinkerglass-mod-analog"
+  },
+  {
+   "mods": {
+    "bfconfig": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "bfconfig"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "connects to a Betaflight flight controller over USB serial (/dev/ttyACM0..3, /dev/ttyUSB0..3) using MSP v1 at 115200 8N1",
+        "reads telemetry and modifies Pilot Name, VTX, Rates, PID, active PID/Rate profiles, and Battery settings, and triggers Accelerometer Calibration, EEPROM save, FC reboot, or DFU with confirmation and an armed-state write interlock",
+        "renders a popup UI through core.display and takes the 5-way joystick and Back button while open"
+       ],
+       "id": "bfconfig",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "BF Configurator",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/kalabayevaltair/tinkerglass-mod-bfconfig",
+       "summary": "Native Betaflight configurator over USB MSP for DJI Goggles 3.",
+       "version": "0.2.1"
+      },
+      "sha256": "483edb05b2ab93f815f365ca82feb9fdb4a1e13642d7e12bd35d6d182b2adc97"
+     }
+    ]
+   },
+   "tag": "v0.2.1",
+   "url": "https://github.com/kalabayevaltair/tinkerglass-mod-bfconfig"
+  },
+  {
+   "mods": {
+    "flightdeck": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "flightdeck_ctl",
+         "flightdeck_ui"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "interposes CoreRoot__DoesNeedUpdate, CoreRoot__BeginUpdate, and CoreRoot__EndUpdate inside dji_glasses to draw a non-interactive top Health Bar and Post-Flight Stats Card directly on the gfx0 dmabuf scanout framebuffer with reverse-order bit-for-bit pixel restore and zero Embedded Wizard redraws",
+        "passively reads /dev/input/event0 (BACK key) without EVIOCGRAB on the bare Home screen (when disarmed and enabled by Quick open key) to launch the overlay, or to dismiss an active Post-Flight Stats Card",
+        "reads goggles battery SOC, pack MCU temperature, and companion cur_vol (mV) from /blackbox/system/system.log, best-effort CPU load from /proc/stat, mount-checked SD card free space via /proc/mounts and statvfs, and read-only QuickTime moov status from /mnt/media_rw/sdcard0/DCIM",
+        "opens a 1-click Pre-Flight Checklist and DVR Quick Tag popup via core.display (temporarily grabbing navigation evdev inputs with EVIOCGRAB only while the popup is open) and saves user-triggered sidecar tags atomically to /data/tinkerglass/data/flightdeck/tags.tsv (and optional post-flight summaries to postflight.tsv) without modifying video files or writing to eMMC during flight"
+       ],
+       "id": "flightdeck",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "FlightDeck",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/kalabayevaltair/tinkerglass-mod-flightdeck",
+       "summary": "Top goggles Health Bar, 1-click Pre-Flight Checklist, DVR Quick Tag, and Post-Flight Stats Card (zero libm, 0 EW redraws).",
+       "version": "0.2.0"
+      },
+      "sha256": "92867c61e889d31407807272c8171048d1107889ef44df5f8df6a6aabca9632f"
+     }
+    ]
+   },
+   "tag": "v0.2.0",
+   "url": "https://github.com/kalabayevaltair/tinkerglass-mod-flightdeck"
+  },
+  {
+   "mods": {
+    "lookup": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "lookup_ctl"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "draws a non-interactive top-edge alert glow and neutral-level reticle directly on gfx0 scanout framebuffer with reverse-order bit-for-bit pixel restore",
+        "subscribes to core.hub 100 Hz IMU attitude to monitor head pitch and roll without libm",
+        "optionally emits a soft piezo reminder chime via DJI BuzzerManager::playBack over a RAM-only socket"
+       ],
+       "id": "lookup",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Look Up",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.hub": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/kalabayevaltair/tinkerglass-mod-lookup",
+       "summary": "Ultra-lightweight head-pitch & roll posture reminder overlay using core.hub IMU (0 EW redraws, 0 eMMC writes).",
+       "version": "1.0.1"
+      },
+      "sha256": "71afc25b4b7bb9c91737422b7c8bfbc4ca289627d9ec7ddd0eb7c7b1aba20e79"
+     }
+    ]
+   },
+   "tag": "v1.0.1",
+   "url": "https://github.com/kalabayevaltair/tinkerglass-mod-lookup"
+  },
+  {
+   "mods": {
+    "snow": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "snow_ctl"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "draws a non-interactive snow layer directly on the GUI scanout framebuffer with reverse-order pixel restore",
+        "reads visible UI bounds and popup pixels in RAM to accumulate snowdrifts",
+        "optionally subscribes to core.hub IMU attitude for head-tracked wind sway, pitch modulation, and shake avalanches"
+       ],
+       "id": "snow",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Snow",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/kalabayevaltair/tinkerglass-mod-snow",
+       "summary": "30 fps Snow, Xmas, Rain & Confetti overlay for DJI Goggles 3 with zero-flicker drifts, menu scroll avalanches, and IMU head-tracking.",
+       "version": "2.0.1"
+      },
+      "sha256": "0b7ac168d6ad8c475d2f91c14b9a6dd9ce5b3437be4a7c9c0e9a7f4b7cc4994e"
+     }
+    ]
+   },
+   "tag": "v2.0.1",
+   "url": "https://github.com/kalabayevaltair/tinkerglass-mod-snow"
+  },
+  {
+   "mods": {
+    "gogglecam": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "capture",
+         "ctl",
+         "live",
+         "ui"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "reads live MJPEG from a USB webcam through Linux UVC (kernel uvcvideo/V4L2 on N3)",
+        "shows the camera as a picture-in-picture overlay card through core.display",
+        "saves JPEG screenshots and MJPEG AVI recordings to the mod's data folder",
+        "opens a full-screen live view with Screenshot and Record/Stop buttons",
+        "enables the stock quick-bar Record button and hardware record key (DJI screen recorder to the SD card, 59.94 fps real-time) in the GoggleCam session without an aircraft"
+       ],
+       "id": "gogglecam",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "GoggleCam",
+       "platforms": {
+        "zv300": ">=1.0.900 <2.0.0"
+       },
+       "requires": {
+        "core.display": "^1.2.0",
+        "core.menu": "^1.1.0"
+       },
+       "sdk": "^1.9.0",
+       "source": "https://github.com/LAP87/tinkerglass-mod-gogglecam",
+       "summary": "Logitech C920 webcam live view as a PiP overlay, with screenshot and recording controls.",
+       "version": "0.1.9"
+      },
+      "sha256": "89edd19e577ebdee70ed835725c4cd867678495194a8ff6d54aa9cd8eafec50a"
+     }
+    ]
+   },
+   "tag": "v0.1.9",
+   "url": "https://github.com/lap87/tinkerglass-mod-gogglecam"
+  },
+  {
+   "mods": {
+    "fwdump": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "fwdump"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "reads every filesystem on the internal storage but the media partition, and their block devices (read-only), /data included",
+        "reads the running kernel's image and the VMCOREINFO note from physical memory (/dev/mem, read-only, only those ranges)",
+        "runs read-only diagnostic commands (mount, getprop, ps, df, logcat, dmesg, ...) as a shell, each limited in time and output",
+        "reads the device tree (/sys/firmware/fdt, else /proc/device-tree)",
+        "writes the dump/ folder on the SD card"
+       ],
+       "id": "fwdump",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Firmware Dump",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/m00nyONE/tinkerglass-mod-fwdump",
+       "summary": "Copies the goggles' filesystems (as files or raw images), the running kernel, the device tree and runtime info to the SD card.",
+       "version": "1.1.0"
+      },
+      "sha256": "e918d247afdc699ddbd1ad66e12a6daaca56b4d9aa57c0aa8783fc44f23fcadd"
+     }
+    ]
+   },
+   "tag": "v1.1.0",
+   "url": "https://github.com/m00nyone/tinkerglass-mod-fwdump"
+  },
+  {
+   "mods": {
+    "stereo_cam": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "stereo_cam"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "id": "stereo_cam",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Stereo Cam",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.hub": "^1.0.0",
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": null,
+       "summary": "Stream synced stereo cameras (NEON JPEG color / NV12 / Y8) and 100 Hz IMU with a 60 Hz binocular 3D AR HUD, rotating on-device minimap, and live settings.",
+       "version": "1.0.0"
+      },
+      "sha256": "a994a97a0994e37c60ae202c2326a04d8eb687dd13a5ba43a63b6dea0bb6aff1"
+     }
+    ]
+   },
+   "tag": "v1.0.0",
+   "url": "https://github.com/neoikiru/tinkerglass-mod-stereo-cam"
+  },
+  {
+   "mods": {
+    "airdrop": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "airdrop"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "serves the SD card's DCIM folder read-only over HTTP on TCP port 47820 of the Network mod's address, behind a code shown on the goggles or your own passphrase",
+        "reads which files every process has open (/proc/<pid>/fd and fdinfo), to refuse and stop downloads while one has a file on the card open for writing",
+        "runs as its own program; adds no code to the stock UI and changes no stock file"
+       ],
+       "id": "airdrop",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "AirDrop",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "network": ">=0.3.0 <1.0.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/Quintin-Online/tinkerglass-mod-airdrop",
+       "summary": "Download the SD card's recordings over the Network mod's Wi-Fi, without taking the card out.",
+       "version": "0.3.0"
+      },
+      "sha256": "c5843239a75e5c8db3ee4b7862866d93bfab34d354e13321afed9cdf2e1e7ab2"
+     }
+    ]
+   },
+   "tag": "v0.3.0",
+   "url": "https://github.com/quintin-online/tinkerglass-mod-airdrop"
+  },
+  {
+   "mods": {
+    "whoopgates": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "calibrate",
+         "fly",
+         "setup",
+         "sheets"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "saves the calibrated lens in its data folder; the gates are not saved, their AprilTags say what they look like",
+        "writes the sheets to print to the folder DCIM/WhoopGates on the microSD card, only when you choose Send over Wi-Fi or Save to microSD, or Save to goggles on the mod's page in the web app",
+        "reads the picture on the display from memory (/dev/mem, opened for reading only) while Calibrate lens is open or Show gates is on; it never writes there",
+        "draws on the overlay layer (GFX1) while Show gates is on: stops DJI's AR service then (the property dji.arhome_service) and starts it again after, also after a crash; if it was killed, its next run or a restart of the goggles does; DJI's menus and signs are on top, but switched on again after it was off, the gates are on top of them until the goggles restart",
+        "searches the picture for AprilTags while Show gates is on: 15 % of one processor core with analog and 26 % with a DJI O4 Wide in flight, limited to 40 %, besides following the known ones and drawing",
+        "keeps two small files in its run folder while Show gates is on: that it runs, and its status, which stays when it ends because of a problem",
+        "starts a program for the mod's page in the web app when you press Save to goggles there; it takes the gates over the app's connection, saves the sheets and ends",
+        "asks the console to open again when you go back from the Gates or Calibrate lens screen",
+        "runs as its own programs; adds no code to the stock UI and changes no stock file"
+       ],
+       "id": "whoopgates",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Whoop Gates",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "airdrop": ">=0.2.1 <1.0.0",
+        "core.display": "^1.0.0",
+        "core.menu": "^1.0.0",
+        "network": ">=0.3.0 <1.0.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/Quintin-Online/tinkerglass-mod-whoopgates",
+       "summary": "Virtual AR racing gates for tiny whoops: print an AprilTag for each gate, calibrate the drone lens and fly through it in the goggles.",
+       "version": "0.2.4"
+      },
+      "sha256": "8460012de7b8a7bf4524f2391b097c1e913653b964445bbf46eeafb7514b7990"
+     }
+    ]
+   },
+   "tag": "v0.2.4",
+   "url": "https://github.com/quintin-online/tinkerglass-mod-whoopgates"
+  },
+  {
+   "mods": {
+    "ramiss_bookmark_recording": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "bookmarks"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "reads the goggles' buttons beside the stock UI (takes none of them away)",
+        "reads DJI's recorder state, the names of its recordings in DCIM, and whether the air unit records",
+        "writes bookmarks.csv and bookmarks.txt at the root of the SD card",
+        "plays a click or a beep through DJI's buzzer and shows a short card or a small dot on the screen",
+        "View Bookmarks (on its page in the console) lists the bookmarks on the SD card in a popup"
+       ],
+       "id": "ramiss_bookmark_recording",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Bookmark Recording",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/ramiss/tinkerglass-mod-bookmark-recording",
+       "summary": "Just did a sweet trick? Hold the back button (or gesture of your choice) to bookmark the file name and timestamp of the current flight recording for easy retrieval later. Bookmark txt and csv files are saved on the root of your goggles SDCard, and view the list within the goggles.",
+       "version": "0.2.0"
+      },
+      "sha256": "c2c2ecd3c2a1b0d489f1c16bcc99e23a3e8c7dc49582cdf9a688072701f2942d"
+     }
+    ]
+   },
+   "tag": "v0.2.0",
+   "url": "https://github.com/ramiss/tinkerglass-mod-bookmark-recording"
+  },
+  {
+   "mods": {
+    "twotoz_analog": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "analog_channels",
+         "analog_view",
+         "rk_analogd"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "One analog mod at a time is recommended; another one installed does no harm.",
+        "Uses the goggles' radio for analog video. The digital link is unavailable while analog is active.",
+        "Adds Raven Analog to Select Aircraft and uses VIDEO0 under the DJI menus.",
+        "Restores digital reception on exit and supports native recording."
+       ],
+       "id": "twotoz_analog",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Raven Analog",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0",
+        "core.menu": "^1.1.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/raven-analog/tinkerglass-mod-raven",
+       "summary": "Analog mod, made by the same developers as C5VRX",
+       "version": "0.1.99"
+      },
+      "sha256": "7e9c3f92a2869f323f410025b1bcecb943e02cdd7eee4389b9c8f275822eb6bc"
+     }
+    ]
+   },
+   "tag": "v0.1.99",
+   "url": "https://github.com/raven-analog/tinkerglass-mod-raven"
+  },
+  {
+   "mods": {
+    "riebart_rfscope": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "rfscope"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "radio_hook.bin"
+        ],
+        "preload": false
+       },
+       "capabilities": [
+        "restarts the goggles' O4 radio with a receive hook in RAM while open, and restores stock DJI firmware on exit",
+        "fullscreen 1920x1080 spectrum and waterfall display on the video plane",
+        "reads the goggles' 5-way joystick and back button",
+        "reads 100 Hz head attitude from core.hub for direction finding"
+       ],
+       "id": "riebart_rfscope",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "RF Scope",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.hub": "^1.0.0",
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/Riebart/tinkerglass-mod-rfscope",
+       "summary": "5.8 GHz FFT spectrum analyzer, waterfall, bench alignment, and IMU direction finder.",
+       "version": "0.2.0"
+      },
+      "sha256": "3cdc233672d1c0d1ac4317c9d0f25ff9f3a5d2b83c6e5ed94390c5da1474aeab"
+     }
+    ]
+   },
+   "tag": "v0.2.0",
+   "url": "https://github.com/riebart/tinkerglass-mod-rfscope"
+  },
+  {
+   "mods": {
+    "riebart_stereodoom": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "stereodoom"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "fullscreen on the video plane",
+        "stereoscopic 3d",
+        "reads the buttons",
+        "head tracking"
+       ],
+       "id": "riebart_stereodoom",
+       "license": "GPL-2.0-or-later",
+       "maturity": "beta",
+       "name": "StereoDoom",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0",
+        "core.hub": "^1.0.0",
+        "core.menu": "^1.1.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/Riebart/tinkerglass-mod-stereodoom",
+       "summary": "Doom on the goggles in stereoscopic 3D. Aim with your head or an RC Motion 3. Shareware episode included.",
+       "version": "0.1.0"
+      },
+      "sha256": "dfae8db609359c0f912d6ea6e38c1e8170f8e4b12c9f2bea6d2efc145448c0c6"
+     }
+    ]
+   },
+   "tag": "v0.1.0",
+   "url": "https://github.com/riebart/tinkerglass-mod-stereodoom"
+  },
+  {
+   "mods": {
+    "skermiebrotech_jellyfin": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "jellyfin_player"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "connects to the configured Jellyfin server over plain HTTP on the Network mod's link",
+        "keeps a device ID, the Jellyfin access token and the chosen speaker in its data folder, in plain text",
+        "shows video on the goggles' video plane with the hardware decoder and hides the UI while it plays",
+        "starts the firmware's Bluetooth programs (the radio link, a message bus and the BlueZ daemon), which run until the goggles restart",
+        "searches for Bluetooth devices and pairs with the one you choose",
+        "sends the sound to the chosen Bluetooth speaker as an A2DP stream, with the firmware's AAC decoder and SBC encoder",
+        "reads the buttons while its library or a film is on the screen"
+       ],
+       "id": "skermiebrotech_jellyfin",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Jellyfin",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "network": "^0.3.0"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/skermiebroTech/tinkerglass-mod-jellyfin",
+       "summary": "Watch films and series from a Jellyfin server on the goggles (in development).",
+       "version": "0.1.0"
+      },
+      "sha256": "6bac414f06a81c73db90a5327b605f5a8ea31ae972e8cff0fb0b2a4cb4ec0b14"
+     }
+    ]
+   },
+   "tag": "v0.1.0",
+   "url": "https://github.com/skermiebrotech/tinkerglass-mod-jellyfin"
+  },
+  {
+   "mods": {
+    "aircraft_list": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "changes which rows DJI's Select Aircraft list shows"
+       ],
+       "id": "aircraft_list",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Aircraft List",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-aircraft-list",
+       "summary": "Hide aircraft you don't fly from the goggles' Select Aircraft list.",
+       "version": "1.2.0"
+      },
+      "sha256": "240d3914f61218cb3482b8a69d14c9130a34585662c703412513fd2e79b93513"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "changes which rows DJI's Select Aircraft list shows"
+       ],
+       "id": "aircraft_list",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Aircraft List",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-aircraft-list",
+       "summary": "Hide aircraft you don't fly from the goggles' Select Aircraft list.",
+       "version": "1.2.0"
+      },
+      "sha256": "c16eab48911f22dd45da1c94f1fbfb5dc836061b052687741758d01bc049f98c"
+     }
+    ]
+   },
+   "tag": "v1.2.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-aircraft-list"
+  },
+  {
+   "mods": {
+    "analog": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "analog_view",
+         "channels",
+         "quickbar"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "radio_hook.bin"
+        ],
+        "preload": true
+       },
+       "capabilities": [
+        "restarts the goggles' O4 radio with a small receive program in its RAM while analog is on, and with DJI's firmware afterwards",
+        "switches off the goggles' 2.4 GHz link to DJI's remotes while analog is on (Goggles 3)",
+        "adds an ANALOG row to the stock Select Aircraft menu",
+        "records what the goggles show with their own recorder while analog is on",
+        "sets DJI's recorder to the camera's frame rate for each analog recording and gives it back after, and rewrites the frame times of its own analog recordings on the SD card in place",
+        "changes one instruction in the memory of DJI's media service during an analog recording, so that it records every field (60 or 50 a second), and puts it back after",
+        "hides the O4 link, what the OSD shows of an aircraft and the connection messages while analog is on",
+        "moves the panel's pixel clock by up to 250 millionths (Goggles N3: 0.13 %) through /dev/mem while an analog picture is shown, so that the panel follows the camera, and puts it back after",
+        "keeps the goggles awake while analog is on",
+        "answers DJI's repeated question for the last O4 background clip from memory while analog is on, which saves CPU",
+        "ignores the double tap for DJI's camera view while analog is on, and closes the view before analog starts",
+        "adds an Analog FPV page to the tinkerglass console's Mods, the channel list first, and a row on its Home",
+        "takes the joystick pushed up over the analog picture for a quick bar of band, channel, frequency and signal",
+        "shows a reception HUD of antennas, signal bars and channel over the analog picture, through core.display's overlay card"
+       ],
+       "id": "analog",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Analog FPV",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-analog",
+       "summary": "Analog 5.8 GHz video, received by the goggles' own radio.",
+       "version": "0.9.0"
+      },
+      "sha256": "17c41331963a765d3ac39eb8cb36bd4aa0367990dc1fb41572908f03a255f247"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "analog_view",
+         "channels",
+         "quickbar"
+        ],
+        "images": [
+         "cp_hook.bin",
+         "radio_hook.bin"
+        ],
+        "preload": true
+       },
+       "capabilities": [
+        "restarts the goggles' O4 radio with a small receive program in its RAM while analog is on, and with DJI's firmware afterwards",
+        "switches off the goggles' 2.4 GHz link to DJI's remotes while analog is on (Goggles 3)",
+        "adds an ANALOG row to the stock Select Aircraft menu",
+        "records what the goggles show with their own recorder while analog is on",
+        "sets DJI's recorder to the camera's frame rate for each analog recording and gives it back after, and rewrites the frame times of its own analog recordings on the SD card in place",
+        "changes one instruction in the memory of DJI's media service during an analog recording, so that it records every field (60 or 50 a second), and puts it back after",
+        "hides the O4 link, what the OSD shows of an aircraft and the connection messages while analog is on",
+        "moves the panel's pixel clock by up to 250 millionths (Goggles N3: 0.13 %) through /dev/mem while an analog picture is shown, so that the panel follows the camera, and puts it back after",
+        "keeps the goggles awake while analog is on",
+        "answers DJI's repeated question for the last O4 background clip from memory while analog is on, which saves CPU",
+        "ignores the double tap for DJI's camera view while analog is on, and closes the view before analog starts",
+        "adds an Analog FPV page to the tinkerglass console's Mods, the channel list first, and a row on its Home",
+        "takes the joystick pushed up over the analog picture for a quick bar of band, channel, frequency and signal",
+        "shows a reception HUD of antennas, signal bars and channel over the analog picture, through core.display's overlay card"
+       ],
+       "id": "analog",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Analog FPV",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-analog",
+       "summary": "Analog 5.8 GHz video, received by the goggles' own radio.",
+       "version": "0.9.0"
+      },
+      "sha256": "1a3d0937f130cd1a8837beabd2327b8e9fa7127e10cb909c572b511e64c3acc9"
+     }
+    ]
+   },
+   "tag": "v0.9.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-analog"
+  },
+  {
+   "mods": {
+    "background": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "replaces reads of the stock background picture",
+        "keeps your own picture in its data folder"
+       ],
+       "id": "background",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Background",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-background",
+       "summary": "A calm background for the home screen, drawn on the goggles, or your own picture.",
+       "version": "4.7.0"
+      },
+      "sha256": "33c2fb53c24a7a402a15a8140bbebc8a06de237ea6604b98f51947e25d2c3403"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "replaces reads of the stock background picture",
+        "keeps your own picture in its data folder"
+       ],
+       "id": "background",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Background",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-background",
+       "summary": "A calm background for the home screen, drawn on the goggles, or your own picture.",
+       "version": "4.7.0"
+      },
+      "sha256": "6c1bfa97012f3ee37723d6479390bbd34ac2c15c90e5c533e5d7173d03186e85"
+     }
+    ]
+   },
+   "tag": "v4.7.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-background"
+  },
+  {
+   "mods": {
+    "crashtest": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "id": "crashtest",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Crash Test",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-crashtest",
+       "summary": "Crashes or hangs on purpose to test the fallbacks (bench only).",
+       "version": "1.0.2"
+      },
+      "sha256": "defa08a4f94d7c8322d6e59ae4fba871115e1b6f08902a423363b6f8542d39b5"
+     }
+    ]
+   },
+   "tag": "v1.0.2",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-crashtest"
+  },
+  {
+   "mods": {
+    "doom": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "doom"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "fullscreen on the video plane",
+        "stereoscopic 3d",
+        "reads the buttons",
+        "head tracking",
+        "reads the motion controller's radio frames (ptrace of DJI's radio process)"
+       ],
+       "id": "doom",
+       "license": "GPL-2.0-or-later",
+       "name": "Doom",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0",
+        "core.hub": "^1.0.0",
+        "core.menu": "^1.1.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/stv0g/tinkerglass-mod-doom",
+       "summary": "Doom on the goggles. Aim with your head or an RC Motion 3. Shareware episode included.",
+       "version": "0.10.0"
+      },
+      "sha256": "ef3aeec579961169f91b316f9005994ec7a7324986db934dafa45f23ccf64856"
+     }
+    ]
+   },
+   "tag": "v0.10.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-doom"
+  },
+  {
+   "mods": {
+    "network": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "network"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "the Wi-Fi radio (loads the sprdwl driver, runs hostapd or wpa_supplicant, dnsmasq and DHCP, and refuses while DJI's own Wi-Fi is on)",
+        "a process of its own that stays while the link is up, and a state file in this mod's run folder"
+       ],
+       "id": "network",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Network",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.1.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-network",
+       "summary": "The goggles on a network: their own Wi-Fi hotspot, or a Wi-Fi network they join.",
+       "version": "0.4.0"
+      },
+      "sha256": "227b034c1288d697347c451aab4bb1be4dc775aab2503b85765fa1c9e8ec72eb"
+     }
+    ]
+   },
+   "tag": "v0.4.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-network"
+  },
+  {
+   "mods": {
+    "osd_fonts": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "changes the typeface of the flight controller's OSD overlay",
+        "changes the typeface of the goggles' own OSD text"
+       ],
+       "id": "osd_fonts",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "OSD Fonts",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-osd-fonts",
+       "summary": "Choose the typefaces of the OSD: the flight controller's overlay (Betaflight / INAV) and the goggles' own readouts.",
+       "version": "0.4.1"
+      },
+      "sha256": "ff9967ea24c16ab3bfad4443667243271db43621315ac91042e6e8b422ee138c"
+     }
+    ]
+   },
+   "tag": "v0.4.1",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-osd-fonts"
+  },
+  {
+   "mods": {
+    "pcdisplay": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "pcdisplay_bridge"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "video plane",
+        "hides the UI while streaming",
+        "grabs the buttons",
+        "head tracking"
+       ],
+       "id": "pcdisplay",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "PC Display",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.0.0",
+        "core.hub": "^1.0.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-pcdisplay",
+       "summary": "Use the goggles as a PC monitor over USB, with head tracking.",
+       "version": "0.7.0"
+      },
+      "sha256": "18a97ce10131c4fb7fae396937beb4ccdec74ed8193e134afaa4a8023e4a90dc"
+     }
+    ]
+   },
+   "tag": "v0.7.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-pcdisplay"
+  },
+  {
+   "mods": {
+    "qol": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "filters selected non-critical DJI notification banners and popups in dji_glasses",
+        "selectively hides chosen stock DJI OSD elements and diopter overlays via opacity only",
+        "blocks double-tap Real View while an O4 aircraft is armed (still allows closing it)",
+        "optionally keeps DJI's idle manager awake so the screensaver does not start",
+        "answers the stock UI's lookup of the FCC marker file (ham_cfg_support) with the chosen state and leaves the files alone; while FCC is off, turns the \"FCC on\" that the stock UI still remembers into \"off\" in its message to the radio and the drone"
+       ],
+       "id": "qol",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Quality of Life",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.display": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-qol",
+       "summary": "Filter annoying DJI popups, selectively hide stock OSD clutter, block accidental Real View taps while armed, and keep the goggles awake.",
+       "version": "0.2.0"
+      },
+      "sha256": "64f4b96214aa7901ea4ee595edc8ba4be453826259b1eee782db65f1de6e9909"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "filters selected non-critical DJI notification banners and popups in dji_glasses",
+        "selectively hides chosen stock DJI OSD elements and diopter overlays via opacity only",
+        "blocks double-tap Real View while an O4 aircraft is armed (still allows closing it)",
+        "optionally keeps DJI's idle manager awake so the screensaver does not start",
+        "answers the stock UI's lookup of the FCC marker file (ham_cfg_support) with the chosen state and leaves the files alone; while FCC is off, turns the \"FCC on\" that the stock UI still remembers into \"off\" in its message to the radio and the drone"
+       ],
+       "id": "qol",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Quality of Life",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "requires": {
+        "core.display": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-qol",
+       "summary": "Filter annoying DJI popups, selectively hide stock OSD clutter, block accidental Real View taps while armed, and keep the goggles awake.",
+       "version": "0.2.0"
+      },
+      "sha256": "a87392f5982bbd5b02d0124cb3e0e472fa15eee818206af616194622661d6d78"
+     }
+    ]
+   },
+   "tag": "v0.2.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-qol"
+  },
+  {
+   "mods": {
+    "realview_wide": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "realview_wide"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "wider Real View",
+        "restarts the camera service when the mode changes",
+        "loads code into DJI's camera and media server (ptrace)"
+       ],
+       "id": "realview_wide",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Real View Wide",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-realview-wide",
+       "summary": "A wider Real View: the front cameras' full-width binned readout, cropped to the real image on the display.",
+       "version": "0.7.0"
+      },
+      "sha256": "d0d025f8b6fba4e899d123da04da8d5fc1c68b6cbe270c45d6fe451f497f7ca5"
+     }
+    ]
+   },
+   "tag": "v0.7.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-realview-wide"
+  },
+  {
+   "mods": {
+    "screencast": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "screencast_bridge"
+        ],
+        "images": [],
+        "preload": false
+       },
+       "capabilities": [
+        "subscribes to DJI's liveview and wireless-decoder media data channels while a PC watches (H.264 and drone sources)",
+        "a link stream to the PC (core.link)",
+        "reads the Network mod's link status and address",
+        "a TCP port on the Network link's address with no password, and a UDP discovery port that answers only on that link"
+       ],
+       "id": "screencast",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Screen Cast",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "network": ">=0.3.0 <1.0.0"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-screencast",
+       "summary": "Watch the drone's video on a PC over USB or the network.",
+       "version": "0.6.1"
+      },
+      "sha256": "9eaa35778ffe269de044df1715f23a8c532a8ac50885bcbe7cfe1931a3bc02d7"
+     }
+    ]
+   },
+   "tag": "v0.6.1",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-screencast"
+  },
+  {
+   "mods": {
+    "sounds": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "plays its own notes through DJI's buzzer player instead of the stock clicks",
+        "scales or silences every note DJI's buzzer player plays"
+       ],
+       "id": "sounds",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "stable",
+       "name": "Sounds",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-sounds",
+       "summary": "Choose how the goggles' button clicks sound (soft clicks, chimes, bubbles, wood or a quiet tick) and how loud the buzzer is.",
+       "version": "1.3.1"
+      },
+      "sha256": "0d3de105090e5089f33baaeb77109f3afca90286e85268a2aa53bd8c38258405"
+     }
+    ]
+   },
+   "tag": "v1.3.1",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-sounds"
+  },
+  {
+   "mods": {
+    "template": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "id": "template",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "Template",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.menu": "^1.0.0"
+       },
+       "sdk": "^1.0.0",
+       "source": "https://github.com/tinkerglass-org/tinkerglass-mod-template",
+       "summary": "Starting point for new mods: a setting, a libc hook, a menu entry and a row on Home.",
+       "version": "1.0.2"
+      },
+      "sha256": "2d07b1bb47573579c61f7b94d2ca7da91afcc69f57c650cbb935d3b30f0a11dc"
+     }
+    ]
+   },
+   "tag": "v1.0.2",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-template"
+  },
+  {
+   "mods": {
+    "themes": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "recolors stock UI drawing colors in memory",
+        "publishes the console color palette and shapes dynamically"
+       ],
+       "id": "themes",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Themes",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "requires": {
+        "core.settings": "^1.5.0"
+       },
+       "sdk": "^1.6.0",
+       "source": null,
+       "summary": "Matching color palettes and looks for the tinkerglass console and DJI menus.",
+       "version": "0.3.0"
+      },
+      "sha256": "6011dffa74472b6790ad0a28af1eeb0621fd1fbc0f46a2f8544b40828aafa018"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "recolors stock UI drawing colors in memory",
+        "publishes the console color palette and shapes dynamically"
+       ],
+       "id": "themes",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Themes",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "requires": {
+        "core.settings": "^1.5.0"
+       },
+       "sdk": "^1.6.0",
+       "source": null,
+       "summary": "Matching color palettes and looks for the tinkerglass console and DJI menus.",
+       "version": "0.3.0"
+      },
+      "sha256": "83f129545b88e3fa6ca681377c9f0301f2c16b11e893ac2582b01ed64d3833d4"
+     }
+    ]
+   },
+   "tag": "v0.3.0",
+   "url": "https://github.com/tinkerglass-org/tinkerglass-mod-themes"
+  },
+  {
+   "mods": {
+    "wingsofovnia_locale": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "dump_button"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "adds extra system languages",
+        "lets you pick one in the native Settings \u2192 About \u2192 Language",
+        "remembers your choice across restarts",
+        "its menu page can export the goggles' English menu texts for translators"
+       ],
+       "id": "wingsofovnia_locale",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Locale",
+       "platforms": {
+        "zv902": "1.0.1600"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/wingsofovnia/tinkerglass-mod-locale",
+       "summary": "Translates the goggles' menus into languages DJI doesn't ship: \ud83c\uddfa\ud83c\udde6 Ukrainian, \ud83c\uddf5\ud83c\uddf1 Polish, \ud83c\udde8\ud83c\uddff Czech, and counting!",
+       "version": "0.0.3"
+      },
+      "sha256": "9e1cd1e5a26b63be11de4cb968288dd44cb627d1be69fea1ccaf8704c74e8943"
+     },
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "dump_button"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "adds extra system languages",
+        "lets you pick one in the native Settings \u2192 About \u2192 Language",
+        "remembers your choice across restarts",
+        "its menu page can export the goggles' English menu texts for translators"
+       ],
+       "id": "wingsofovnia_locale",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "beta",
+       "name": "Locale",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "sdk": "^1.5.0",
+       "source": "https://github.com/wingsofovnia/tinkerglass-mod-locale",
+       "summary": "Translates the goggles' menus into languages DJI doesn't ship: \ud83c\uddfa\ud83c\udde6 Ukrainian, \ud83c\uddf5\ud83c\uddf1 Polish, \ud83c\udde8\ud83c\uddff Czech, and counting!",
+       "version": "0.0.3"
+      },
+      "sha256": "ba1860341d25ad7f38dc6d282b5f2f7b04af90ccc832c4dd65d56abb4f0e4162"
+     }
+    ]
+   },
+   "tag": "v0.0.3",
+   "url": "https://github.com/wingsofovnia/tinkerglass-mod-locale"
+  },
+  {
+   "mods": {
+    "zoladkow_dvraudio": [
+     {
+      "manifest": {
+       "build": {
+        "bins": [
+         "rec"
+        ],
+        "images": [],
+        "preload": true
+       },
+       "capabilities": [
+        "records sound from a USB microphone whenever the DVR records (setting, on by default) or when OK is pressed in its menu, and saves it on the SD card or the goggles",
+        "listens to the DVR's start, stop and time in dji_glasses, without changing them",
+        "reads the analog mod's status to tell analog recordings from O4 ones",
+        "keeps DJI's idle manager awake while it records with the DVR"
+       ],
+       "conflicts": {
+        "mictest": ">=0.0.0"
+       },
+       "id": "zoladkow_dvraudio",
+       "license": "AGPL-3.0-or-later",
+       "maturity": "alpha",
+       "name": "DVR Audio",
+       "platforms": {
+        "zv300": "1.0.900"
+       },
+       "requires": {
+        "core.display": "^1.1.0"
+       },
+       "sdk": "^1.6.0",
+       "source": "https://github.com/zoladkow/tinkerglass-mod-dvraudio",
+       "summary": "Records a USB microphone along with the DVR, to a WAV file next to each video.",
+       "version": "0.4.0"
+      },
+      "sha256": "738ff18570a616facf8428d4aec7ea4a11e9112acc924b8feb5fd32878f6f1df"
+     }
+    ]
+   },
+   "tag": "v0.4.0",
+   "url": "https://github.com/zoladkow/tinkerglass-mod-dvraudio"
+  }
+ ],
+ "source": "https://api.tinkerglass.org/repos (tinkerglass mod proxy, public catalog)"
+}
